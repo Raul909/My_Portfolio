@@ -7,7 +7,7 @@ import { loadPhotoGallery } from './features/gallery.js';
 // ─── Globals ───────────────────────────────────────────────────────────────
 
 window.requestIdleCallback = window.requestIdleCallback || function(cb) {
-    var start = Date.now();
+    const start = Date.now();
     return setTimeout(function() {
         cb({
             didTimeout: false,
@@ -270,9 +270,8 @@ if (prefersReducedMotion) {
 // ─── Theme Toggler ─────────────────────────────────────────────────────────
 const themeToggle = /** @type {HTMLElement | null} */ (document.querySelector('.theme-toggle'));
 const currentTheme = localStorage.getItem('theme');
-const prefersLightScheme = window.matchMedia('(prefers-color-scheme: light)');
 
-if (currentTheme == 'light' || (!currentTheme && prefersLightScheme.matches)) {
+if (currentTheme === 'light') {
     document.documentElement.classList.add('light-theme');
 }
 
@@ -425,6 +424,11 @@ if (cursor && !prefersReducedMotion && !isMobile) {
         mouseY = e.clientY;
     });
 
+    document.addEventListener('mouseleave', () => {
+        mouseX = -200;
+        mouseY = -200;
+    });
+
     const updateCursor = () => {
         const dx = mouseX - cursorX;
         const dy = mouseY - cursorY;
@@ -435,10 +439,19 @@ if (cursor && !prefersReducedMotion && !isMobile) {
     };
     requestAnimationFrame(updateCursor);
 
-    const interactiveElements = document.querySelectorAll('a, button, .btn, .nav-link, .gallery-item, .project-card, .video-card');
-    interactiveElements.forEach(el => {
-        el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
-        el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+    const attachCursorHovers = () => {
+        const interactiveElements = document.querySelectorAll('a, button, .btn, .nav-link, .gallery-item, .project-card, .video-card, .about-card');
+        interactiveElements.forEach(el => {
+            if (/** @type {HTMLElement} */ (el).dataset.cursorHovered) return;
+            /** @type {HTMLElement} */ (el).dataset.cursorHovered = 'true';
+            el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+        });
+    };
+    attachCursorHovers();
+
+    window.addEventListener('new-cards-added', () => {
+        requestAnimationFrame(attachCursorHovers);
     });
 }
 

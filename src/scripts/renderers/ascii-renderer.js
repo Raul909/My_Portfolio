@@ -1,6 +1,4 @@
 import { renderScheduler } from '../core/scheduler.js';
-import { TIER_CONFIG } from '../core/config.js';
-
 export class AsciiRenderer {
     /**
      * @param {string} videoId
@@ -80,11 +78,14 @@ export class AsciiRenderer {
         this.charHeight = this.fontSize;
         this.fpsInterval = 1000 / this.targetFPS;
         this.canvasBounds = this.canvas.getBoundingClientRect();
+        this._videoReady = false;
+        this._warnedReadyState = false;
 
         this.handleResize = this.handleResize.bind(this);
         this.renderFrame = this.renderFrame.bind(this);
         this.handleMouseMove = this.handleMouseMove.bind(this);
         this.updateBounds = this.updateBounds.bind(this);
+        this.handleVideoReady = this.handleVideoReady.bind(this);
 
         window.addEventListener('resize', this.handleResize);
         window.addEventListener('scroll', this.updateBounds, { passive: true });
@@ -96,6 +97,10 @@ export class AsciiRenderer {
 
         window.addEventListener('mousemove', this.handleMouseMove);
         this.canvas.addEventListener('mouseleave', () => { this.mouseX = -1000; this.mouseY = -1000; });
+
+        /** @type {HTMLVideoElement} */ (this.video).addEventListener('loadedmetadata', this.handleVideoReady);
+        /** @type {HTMLVideoElement} */ (this.video).addEventListener('canplay', this.handleVideoReady);
+        /** @type {HTMLVideoElement} */ (this.video).addEventListener('loadeddata', this.handleVideoReady);
 
         this.observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
@@ -147,6 +152,23 @@ export class AsciiRenderer {
         };
         document.addEventListener('click', handleInteraction);
         document.addEventListener('touchstart', handleInteraction);
+    }
+
+    /**
+     * Called when the video has enough metadata/data to be rendered.
+     */
+    handleVideoReady() {
+        this._videoReady = true;
+        this._warnedReadyState = false;
+        this.handleResize();
+        if (this.section && this.video) {
+            const rect = this.section.getBoundingClientRect();
+            const inView = rect.bottom > 0 && rect.top < window.innerHeight;
+            if (inView && !this.isRendering && !this.video.paused && !this.video.ended) {
+                this.isRendering = true;
+                renderScheduler.register(this);
+            }
+        }
     }
 
     updateBounds() {
@@ -215,6 +237,14 @@ export class AsciiRenderer {
         return !!(this.isRendering && this.video && !this.video.paused && !this.video.ended);
     }
 
+    /**
+     * @returns {string}
+     */
+    getBackgroundColor() {
+        const light = document.documentElement.classList.contains('light-theme');
+        return light ? '#F9F8F6' : '#1A1918';
+    }
+
     /** @returns {number} */
     getVideoTimeKey() {
         if (!this.video) return 0;
@@ -252,7 +282,7 @@ export class AsciiRenderer {
         if (this.tier === 1) {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         } else {
-            this.ctx.fillStyle = '#080808';
+            this.ctx.fillStyle = this.getBackgroundColor();
             this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
         }
         this.buildCharAtlas();
@@ -318,7 +348,14 @@ export class AsciiRenderer {
 
         const isMouseClose = this.mouseDistortion && this.mouseX > -500 && this.mouseY > -500;
 
-        if (this.video.readyState < 2) return;
+        if (!this._videoReady || this.video.readyState < 2) {
+            if (!this._warnedReadyState) {
+                console.warn('[AsciiRenderer] Video not ready yet, waiting...');
+                this._warnedReadyState = true;
+            }
+            return;
+        }
+        this._warnedReadyState = false;
 
         if (this.filter !== 'none') this.offscreenCtx.filter = this.filter;
         this.offscreenCtx.drawImage(this.video, 0, 0, this.cols, this.rows);
@@ -329,7 +366,7 @@ export class AsciiRenderer {
         if (this.tier === 1) {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         } else {
-            this.ctx.fillStyle = '#080808';
+            this.ctx.fillStyle = this.getBackgroundColor();
             this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
         }
 
@@ -397,7 +434,7 @@ export class AsciiRenderer {
             this.ctx.globalCompositeOperation = 'source-in';
             this.ctx.drawImage(this.offscreenCanvas, 0, 0, this.canvas.width, this.canvas.height);
             this.ctx.globalCompositeOperation = 'destination-over';
-            this.ctx.fillStyle = '#080808';
+            this.ctx.fillStyle = this.getBackgroundColor();
             this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
             this.ctx.globalCompositeOperation = 'source-over';
         }

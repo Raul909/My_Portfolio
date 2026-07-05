@@ -11,6 +11,7 @@ window.requestIdleCallback = window.requestIdleCallback || function(cb) {
 };
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let hardwareTier = 1;
 
 // Fallback: forcefully remove preloader after 3 seconds in case window.onload hangs
 setTimeout(() => {
@@ -293,7 +294,7 @@ async function fetchGitHubRepos() {
 
         // Fetch if not cached or expired
         if (!repos) {
-            const res = await fetch('https://api.github.com/users/Raul909/repos?sort=updated&per_page=12');
+            const res = await fetch('/api/github');
             if (!res.ok) throw new Error('GitHub API error');
             repos = await res.json();
 
@@ -710,10 +711,9 @@ document.getElementById('contact-form').addEventListener('submit', async (e) => 
 
 const themeToggle = document.querySelector('.theme-toggle');
 const currentTheme = localStorage.getItem('theme');
-const prefersLightScheme = window.matchMedia('(prefers-color-scheme: light)');
 
 // Set initial theme
-if (currentTheme == 'light' || (!currentTheme && prefersLightScheme.matches)) {
+if (currentTheme === 'light') {
     document.documentElement.classList.add('light-theme');
 }
 
@@ -733,10 +733,15 @@ const cursor = document.querySelector('.custom-cursor');
 let mouseX = 0, mouseY = 0;
 let cursorX = 0, cursorY = 0;
 
-if (cursor && !prefersReducedMotion && hardwareTier > 1) {
+if (cursor && !prefersReducedMotion && !(/Mobi|Android/i.test(navigator.userAgent))) {
     document.addEventListener('mousemove', (e) => {
         mouseX = e.clientX;
         mouseY = e.clientY;
+    });
+
+    document.addEventListener('mouseleave', () => {
+        mouseX = -200;
+        mouseY = -200;
     });
 
     const updateCursor = () => {
@@ -749,10 +754,19 @@ if (cursor && !prefersReducedMotion && hardwareTier > 1) {
     };
     requestAnimationFrame(updateCursor);
 
-    const interactiveElements = document.querySelectorAll('a, button, .btn, .nav-link, .gallery-item, .project-card, .video-card');
-    interactiveElements.forEach(el => {
-        el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
-        el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+    const attachCursorHovers = () => {
+        const interactiveElements = document.querySelectorAll('a, button, .btn, .nav-link, .gallery-item, .project-card, .video-card, .about-card');
+        interactiveElements.forEach(el => {
+            if (el.dataset.cursorHovered) return;
+            el.dataset.cursorHovered = 'true';
+            el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+        });
+    };
+    attachCursorHovers();
+
+    window.addEventListener('new-cards-added', () => {
+        requestAnimationFrame(attachCursorHovers);
     });
 }
 
@@ -851,11 +865,14 @@ class AsciiRenderer {
         this.lastFrameTime = 0;
         this.fpsInterval = 1000 / this.targetFPS;
         this.canvasBounds = this.canvas.getBoundingClientRect();
+        this._videoReady = false;
+        this._warnedReadyState = false;
 
         this.handleResize = this.handleResize.bind(this);
         this.renderFrame = this.renderFrame.bind(this);
         this.handleMouseMove = this.handleMouseMove.bind(this);
         this.updateBounds = this.updateBounds.bind(this);
+        this.handleVideoReady = this.handleVideoReady.bind(this);
         
         window.addEventListener('resize', this.handleResize);
         window.addEventListener('scroll', this.updateBounds, { passive: true });
@@ -867,6 +884,12 @@ class AsciiRenderer {
         if (this.canvas) {
             window.addEventListener('mousemove', this.handleMouseMove);
             this.canvas.addEventListener('mouseleave', () => { this.mouseX = -1000; this.mouseY = -1000; });
+        }
+
+        if (this.video) {
+            this.video.addEventListener('loadedmetadata', this.handleVideoReady);
+            this.video.addEventListener('canplay', this.handleVideoReady);
+            this.video.addEventListener('loadeddata', this.handleVideoReady);
         }
 
         this.mouseX = -1000;
@@ -933,6 +956,25 @@ class AsciiRenderer {
     updateBounds() {
         if (!this.canvas) return;
         this.canvasBounds = this.canvas.getBoundingClientRect();
+    }
+
+    handleVideoReady() {
+        this._videoReady = true;
+        this._warnedReadyState = false;
+        this.handleResize();
+        if (this.section && this.video) {
+            const rect = this.section.getBoundingClientRect();
+            const inView = rect.bottom > 0 && rect.top < window.innerHeight;
+            if (inView && !this.isRendering && !this.video.paused && !this.video.ended) {
+                this.isRendering = true;
+                renderScheduler.register(this);
+            }
+        }
+    }
+
+    getBackgroundColor() {
+        const light = document.documentElement.classList.contains('light-theme');
+        return light ? '#F9F8F6' : '#1A1918';
     }
 
     handleResize() {
@@ -1028,7 +1070,7 @@ class AsciiRenderer {
         if (this.tier === 1) {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         } else {
-            this.ctx.fillStyle = '#080808';
+            this.ctx.fillStyle = this.getBackgroundColor();
             this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
         }
         this.buildCharAtlas();
@@ -1052,7 +1094,7 @@ class AsciiRenderer {
             this.ctx.globalCompositeOperation = 'source-in';
             this.ctx.drawImage(this.offscreenCanvas, 0, 0, this.canvas.width, this.canvas.height);
             this.ctx.globalCompositeOperation = 'destination-over';
-            this.ctx.fillStyle = '#080808';
+            this.ctx.fillStyle = this.getBackgroundColor();
             this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
             this.ctx.globalCompositeOperation = 'source-over';
         } else {
@@ -1092,7 +1134,14 @@ class AsciiRenderer {
 
         const isMouseClose = this.mouseX > -500 && this.mouseY > -500;
 
-        if (this.video.readyState < 2) return; // Prevent InvalidStateError crash
+        if (!this._videoReady || this.video.readyState < 2) {
+            if (!this._warnedReadyState) {
+                console.warn('[AsciiRenderer] Video not ready yet, waiting...');
+                this._warnedReadyState = true;
+            }
+            return;
+        }
+        this._warnedReadyState = false;
 
         // 1. Draw video downscaled to offscreen canvas
         if (this.filter !== 'none') this.offscreenCtx.filter = this.filter;
@@ -1218,7 +1267,6 @@ const cores = navigator.hardwareConcurrency || 4;
 const memory = navigator.deviceMemory || 4;
 const isMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
 
-let hardwareTier = 1;
 if (cores >= 8 && memory >= 8 && !isMobile) {
     hardwareTier = 3;
 } else if (cores >= 4 && memory >= 4) {

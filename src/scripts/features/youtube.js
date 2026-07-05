@@ -1,6 +1,8 @@
 import { escapeHTML, sanitizeUrl } from '../utils/security.js';
 
+// eslint-disable-next-line no-unused-vars
 const YT_CHANNEL_ID = 'UCjsOF9jvN-39lHfgEnIWEbw';
+// eslint-disable-next-line no-unused-vars
 const YT_CHANNEL_URL = 'https://www.youtube.com/@sirius_shutterup';
 
 /** @returns {Promise<string[]>} */
@@ -64,10 +66,13 @@ export async function loadYouTubeVideos(containerId = 'youtube-videos') {
     if (!container) return;
     container.innerHTML = '<p class="loading-text">Loading videos...</p>';
 
-    const videoIds = [
+    const fallbackVideoIds = [
         'wugRU6GvD68', 'edykfAgI6Jc', 'Iey_2E3rWpw', 'ZmNAsYlUNPo',
         'wXemUTEDaIQ', '6q9LHVkWDrY', 'SiGMTxQR21c', 'ICysoJgsHrA'
     ];
+
+    const fetchedIds = await fetchYouTubeFeed();
+    const videoIds = fetchedIds.length > 0 ? fetchedIds.slice(0, 12) : fallbackVideoIds;
 
     renderVideos(videoIds, container);
     window.dispatchEvent(new CustomEvent('new-cards-added', { detail: { container } }));

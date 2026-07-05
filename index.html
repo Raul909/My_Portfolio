@@ -64,47 +64,47 @@
         padding: 0;
       }
       :root {
-        --bg: #0a0a0f;
-        --bg-transparent: rgba(10, 10, 15, 0);
-        --bg-card: rgba(18, 18, 26, 0.7);
-        --text-primary: #f8f9fa;
-        --text-secondary: #a1a1aa;
-        --accent: #ff6b35;
-        --accent-dark: #cc562a;
-        --accent-secondary: #00d4aa;
-        --accent-tertiary: #6366f1;
-        --accent-dim: rgba(255, 107, 53, 0.12);
+        --bg: #1A1918;
+        --bg-transparent: rgba(26, 25, 24, 0);
+        --bg-card: rgba(30, 29, 28, 0.7);
+        --text-primary: #F0EBE1;
+        --text-secondary: #A8A39D;
+        --accent: #D97757;
+        --accent-dark: #B85A40;
+        --accent-secondary: #00D4AA;
+        --accent-tertiary: #6366F1;
+        --accent-dim: rgba(217, 119, 87, 0.12);
         --surface: rgba(255, 255, 255, 0.04);
         --surface-hover: rgba(255, 255, 255, 0.07);
         --border: rgba(255, 255, 255, 0.06);
-        --border-active: rgba(255, 107, 53, 0.5);
-        --light: #f8f9fa;
-        --muted: #52525b;
+        --border-active: rgba(217, 119, 87, 0.5);
+        --light: #F0EBE1;
+        --muted: #A8A39D;
         --gradient: linear-gradient(
           135deg,
           var(--accent) 0%,
           var(--accent-tertiary) 100%
         );
-        --title-primary: #f0f0f5;
-        --title-accent: #e85d3f;
+        --title-primary: #F0EBE1;
+        --title-accent: #D97757;
       }
       .light-theme {
-        --bg: #f8f9fa;
-        --bg-transparent: rgba(248, 249, 250, 0);
+        --bg: #F9F8F6;
+        --bg-transparent: rgba(249, 248, 246, 0);
         --bg-card: rgba(255, 255, 255, 0.85);
         --text-primary: #121212;
         --text-secondary: #555;
-        --accent: #008eb3;
-        --accent-dark: #006b8c;
-        --accent-dim: rgba(0, 142, 179, 0.12);
+        --accent: #D26C4F;
+        --accent-dark: #B85A40;
+        --accent-dim: rgba(210, 108, 79, 0.12);
         --surface: rgba(0, 0, 0, 0.04);
         --surface-hover: rgba(0, 0, 0, 0.08);
         --border: rgba(0, 0, 0, 0.1);
-        --border-active: rgba(0, 142, 179, 0.5);
+        --border-active: rgba(210, 108, 79, 0.5);
         --light: #121212;
         --muted: rgba(18, 18, 18, 0.6);
-        --title-primary: #1a1a24;
-        --title-accent: #008eb3;
+        --title-primary: #1A1918;
+        --title-accent: #D26C4F;
       }
       html {
         scroll-behavior: smooth;
@@ -488,7 +488,7 @@
     <main role="main">
       <section id="home" class="hero">
         <div id="ascii-bg" aria-hidden="true" role="presentation">
-          <video id="bg-video-source" loop muted autoplay playsinline preload="none" style="display: none;">
+          <video id="bg-video-source" loop muted autoplay playsinline preload="none" style="position: absolute; opacity: 0; pointer-events: none;">
             <source src="/videos/hero.webm" type="video/webm">
             <source src="/videos/hero.mp4" type="video/mp4">
           </video>
@@ -840,7 +840,7 @@
 
       <section id="videos" class="videos">
         <div class="ascii-videos-bg" aria-hidden="true" role="presentation">
-          <video id="video-editing-source" loop muted autoplay playsinline preload="none" style="display: none;">
+          <video id="video-editing-source" loop muted autoplay playsinline preload="none" style="position: absolute; opacity: 0; pointer-events: none;">
             <source src="/videos/video-edit.webm" type="video/webm">
             <source src="/videos/video-edit.mp4" type="video/mp4">
           </video>

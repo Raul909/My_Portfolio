@@ -1,5 +1,3 @@
-import { sanitizeUrl } from '../utils/security.js';
-
 const PHOTOS = [
     'https://res.cloudinary.com/dgf8kbruq/image/upload/v1771450464/IMG20250121130452_resized_under_5MB_o5iili.jpg',
     'https://res.cloudinary.com/dgf8kbruq/image/upload/v1771448417/IMG_20240101_000125_Greatness-01_lwzgn4.jpg',
@@ -76,7 +74,7 @@ function openLightbox(images, startIndex) {
         if (counter) counter.textContent = `${current + 1} / ${images.length}`;
         if (img) img.style.opacity = '0';
 
-        let loaderTimeout = setTimeout(() => {
+        const loaderTimeout = setTimeout(() => {
             if (expectedSrc === newSrc && loader) loader.classList.add('active');
         }, 100);
 
