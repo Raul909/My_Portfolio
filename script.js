@@ -328,7 +328,7 @@ async function fetchGitHubRepos() {
 
             // Preview: use screenshot for repos with a live URL, else GitHub repo name as fallback
             const previewSrc = liveUrl
-                ? `https://image.thum.io/get/width/600/crop/400/noanimate/${encodeURIComponent(liveUrl)}`
+                ? `https://image.thum.io/get/width/600/crop/400/noanimate/${liveUrl}`
                 : null;
 
             const safePreviewSrc = sanitizeUrl(previewSrc);
