@@ -56,17 +56,17 @@
     --bg-card: rgba(255, 255, 255, 0.85);
     --text-primary: #2C2B2A;
     --text-secondary: #6B6865;
-    --accent: #D26C4F;
-    --accent-dark: #A8543B;
-    --accent-dim: rgba(210, 108, 79, 0.12);
+    --accent: #008eb3;
+    --accent-dark: #006b8c;
+    --accent-dim: rgba(0, 142, 179, 0.12);
     --surface: rgba(0, 0, 0, 0.03);
     --surface-hover: rgba(0, 0, 0, 0.06);
     --border: rgba(0, 0, 0, 0.08);
-    --border-active: rgba(210, 108, 79, 0.5);
+    --border-active: rgba(0, 142, 179, 0.5);
     --light: #2C2B2A;
     --muted: rgba(44, 43, 42, 0.7);
     --title-primary: #1A1918;
-    --title-accent: #D26C4F;
+    --title-accent: #008eb3;
 }
 
 /* Low-End (Tier 1) Hardware Fallbacks - disable expensive effects */
