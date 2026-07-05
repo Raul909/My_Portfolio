@@ -9,15 +9,18 @@
     padding: 2.5rem;
     border-radius: 16px;
     border: 1px solid var(--border);
-    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     cursor: default;
     transform-style: preserve-3d;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 .about-card:hover {
     background: var(--surface-hover);
     border-color: var(--border-active);
-    box-shadow: 0 16px 48px rgba(0, 212, 255, 0.1);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--border-active);
+    transform: translateY(-4px);
 }
 
 .about-card .icon {
@@ -92,6 +95,12 @@
 .tilt-card:hover .card-glow { opacity: 1; }
 
 .tilt-card > * { position: relative; z-index: 1; }
+
+.light-theme .tilt-card {
+    background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(240,240,245,0.95) 100%);
+    border: 1px solid rgba(0,0,0,0.08);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+}
 
 @media (max-width: 768px) {
     .about-grid { grid-template-columns: 1fr; gap: 1.25rem; }

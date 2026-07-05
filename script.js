@@ -1,5 +1,15 @@
 // ─── Security Helpers ─────────────────────────────────────────────────────────
 
+window.requestIdleCallback = window.requestIdleCallback || function(cb) {
+    var start = Date.now();
+    return setTimeout(function() {
+        cb({
+            didTimeout: false,
+            timeRemaining: function() { return Math.max(0, 50 - (Date.now() - start)); }
+        });
+    }, 1);
+};
+
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Fallback: forcefully remove preloader after 3 seconds in case window.onload hangs
@@ -716,6 +726,35 @@ themeToggle.addEventListener('click', () => {
     }
     localStorage.setItem('theme', theme);
 });
+
+// ─── Custom Cursor ─────────────────────────────────────────────────────────
+
+const cursor = document.querySelector('.custom-cursor');
+let mouseX = 0, mouseY = 0;
+let cursorX = 0, cursorY = 0;
+
+if (cursor && !prefersReducedMotion && hardwareTier > 1) {
+    document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+    });
+
+    const updateCursor = () => {
+        const dx = mouseX - cursorX;
+        const dy = mouseY - cursorY;
+        cursorX += dx * 0.2;
+        cursorY += dy * 0.2;
+        cursor.style.transform = `translate(${cursorX}px, ${cursorY}px) translate(-50%, -50%)`;
+        requestAnimationFrame(updateCursor);
+    };
+    requestAnimationFrame(updateCursor);
+
+    const interactiveElements = document.querySelectorAll('a, button, .btn, .nav-link, .gallery-item, .project-card, .video-card');
+    interactiveElements.forEach(el => {
+        el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+        el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+    });
+}
 
 
 

@@ -5,6 +5,17 @@ import { loadYouTubeVideos } from './features/youtube.js';
 import { loadPhotoGallery } from './features/gallery.js';
 
 // ─── Globals ───────────────────────────────────────────────────────────────
+
+window.requestIdleCallback = window.requestIdleCallback || function(cb) {
+    var start = Date.now();
+    return setTimeout(function() {
+        cb({
+            didTimeout: false,
+            timeRemaining: function() { return Math.max(0, 50 - (Date.now() - start)); }
+        });
+    }, 1);
+};
+
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ─── Tier Detection (must be declared early) ───────────────────────────────
@@ -401,6 +412,34 @@ function applyTier(tier) {
     document.documentElement.classList.remove('tier-1', 'tier-2', 'tier-3');
     document.documentElement.classList.add(`tier-${tier}`);
     window.dispatchEvent(new CustomEvent('tier-change', { detail: { tier } }));
+}
+
+// ─── Custom Cursor ─────────────────────────────────────────────────────────
+const cursor = /** @type {HTMLElement | null} */ (document.querySelector('.custom-cursor'));
+let mouseX = 0, mouseY = 0;
+let cursorX = 0, cursorY = 0;
+
+if (cursor && !prefersReducedMotion && !isMobile) {
+    document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+    });
+
+    const updateCursor = () => {
+        const dx = mouseX - cursorX;
+        const dy = mouseY - cursorY;
+        cursorX += dx * 0.2;
+        cursorY += dy * 0.2;
+        cursor.style.transform = `translate(${cursorX}px, ${cursorY}px) translate(-50%, -50%)`;
+        requestAnimationFrame(updateCursor);
+    };
+    requestAnimationFrame(updateCursor);
+
+    const interactiveElements = document.querySelectorAll('a, button, .btn, .nav-link, .gallery-item, .project-card, .video-card');
+    interactiveElements.forEach(el => {
+        el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+        el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+    });
 }
 
 // ─── Boot ──────────────────────────────────────────────────────────────────

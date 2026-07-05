@@ -1,7 +1,7 @@
 /** @returns {number} */
 export function detectStaticTier() {
-    const cores = /** @type {*} */ (navigator).deviceMemory || 4;
-    const memory = /** @type {*} */ (navigator).hardwareConcurrency || 4;
+    const cores = /** @type {*} */ (navigator).hardwareConcurrency || 4;
+    const memory = /** @type {*} */ (navigator).deviceMemory || 4;
     const isMobile = /Mobi|Android/i.test(navigator.userAgent);
     if (cores >= 8 && memory >= 8 && !isMobile) return 3;
     if (cores >= 4 && memory >= 4) return 2;

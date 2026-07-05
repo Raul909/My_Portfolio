@@ -71,6 +71,11 @@
     color: rgba(248, 250, 252, 0.3);
 }
 
+.light-theme .contact-form input::placeholder,
+.light-theme .contact-form textarea::placeholder {
+    color: rgba(18, 18, 18, 0.4);
+}
+
 .contact-form input:focus,
 .contact-form textarea:focus {
     outline: none;
