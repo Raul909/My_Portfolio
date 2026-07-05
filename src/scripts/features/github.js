@@ -7,7 +7,7 @@ import { sanitizeUrl, escapeHTML } from '../utils/security.js';
 export async function fetchGitHubRepos(containerId = 'github-projects') {
     const container = document.getElementById(containerId);
     if (!container) return;
-    container.innerHTML = '<p class="loading-text">Loading projects...</p>';
+    container.innerHTML = '';
 
     const CACHE_KEY = 'github_repos_cache';
     const CACHE_TTL_MS = 60 * 60 * 1000;
@@ -48,12 +48,12 @@ export async function fetchGitHubRepos(containerId = 'github-projects') {
 
         filtered.forEach(repo => {
             const LIVE_URLS = /** @type {{ [key: string]: string }} */ ({
-                'My_Portfolio': 'https://raul909portfolio.netlify.app/',
+                'My_Portfolio': 'https://rahul-biswas-portfolio.pages.dev/',
                 'Tic-Tac-Toe-Space': 'https://tic-tac-toe-space.pages.dev/'
             });
             let liveUrl = repo.homepage && repo.homepage.trim() ? repo.homepage.trim() : (LIVE_URLS[repo.name] || null);
             if (!liveUrl && repo.name.toLowerCase().includes('portfolio')) {
-                liveUrl = 'https://raul909portfolio.netlify.app/';
+                liveUrl = 'https://rahul-biswas-portfolio.pages.dev/';
             }
             if (liveUrl) liveUrl = sanitizeUrl(liveUrl);
 
@@ -93,6 +93,9 @@ export async function fetchGitHubRepos(containerId = 'github-projects') {
         });
         window.dispatchEvent(new CustomEvent('new-cards-added', { detail: { container } }));
     } catch {
-        container.innerHTML = `<p class="error-text">Unable to load projects. Visit <a href="https://github.com/Raul909" target="_blank" rel="noopener noreferrer">GitHub →</a></p>`;
+        const errEl = document.createElement('p');
+        errEl.className = 'error-text';
+        errEl.innerHTML = `Unable to load more projects. Visit <a href="https://github.com/Raul909" target="_blank" rel="noopener noreferrer">GitHub →</a>`;
+        container.parentElement?.appendChild(errEl);
     }
 }

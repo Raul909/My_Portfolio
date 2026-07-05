@@ -19,18 +19,36 @@ window.requestIdleCallback = window.requestIdleCallback || function(cb) {
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ─── Tier Detection (must be declared early) ───────────────────────────────
+const supportsDeviceMemory = 'deviceMemory' in navigator;
 const cores = /** @type {*} */ (navigator).hardwareConcurrency || 4;
-const memory = /** @type {*} */ (navigator).deviceMemory || 4;
+const memory = supportsDeviceMemory ? /** @type {*} */ (navigator).deviceMemory : (cores >= 8 ? 8 : cores >= 4 ? 4 : 2);
 const isMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
+const saveData = typeof navigator !== 'undefined' && /** @type {*} */ (navigator).connection && 'saveData' in /** @type {*} */ (navigator).connection ? /** @type {*} */ (navigator).connection.saveData : false;
 
 let hardwareTier = 1;
-if (cores >= 8 && memory >= 8 && !isMobile) {
-    hardwareTier = 3;
-} else if (cores >= 4 && memory >= 4) {
-    hardwareTier = 2;
+if (!prefersReducedMotion && !saveData) {
+    if (cores >= 8 && memory >= 8 && !isMobile) {
+        hardwareTier = 3;
+    } else if (cores >= 4 && memory >= 4) {
+        hardwareTier = 2;
+    }
 }
 
 document.documentElement.classList.add(`tier-${hardwareTier}`);
+
+// Re-evaluate tier on resize/orientation change
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let resizeTimer;
+window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+        const wasMobile = isMobile;
+        const nowMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
+        if (wasMobile !== nowMobile) {
+            window.location.reload();
+        }
+    }, 500);
+}, { passive: true });
 
 // ─── Preloader ──────────────────────────────────────────────────────────────
 setTimeout(() => {
@@ -397,7 +415,7 @@ async function detectHardwareTier() {
     score += elapsed < 25 ? 50 : elapsed < 60 ? 35 : elapsed < 120 ? 20 : 10;
 
     let finalTier = score >= 70 ? 3 : score >= 40 ? 2 : 1;
-    if (isMobile) {
+    if (isMobile || prefersReducedMotion || saveData) {
         finalTier = Math.min(finalTier, 2);
     }
     return finalTier;

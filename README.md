@@ -2,7 +2,7 @@
 
 Personal portfolio — developer, video editor, photographer.
 
-🌐 **Live:** [raul909portfolio](https://rahul-biswas-portfolio.pages.dev/)
+🌐 **Live:** [rahul-biswas-portfolio.pages.dev](https://rahul-biswas-portfolio.pages.dev/)
 
 ---
 
@@ -19,7 +19,7 @@ Personal portfolio — developer, video editor, photographer.
 To achieve perfect Lighthouse scores, this portfolio utilizes the following techniques:
 1. **Dynamic Media Loading:** YouTube thumbnails and GitHub repo previews are dynamically fetched via REST APIs.
 2. **Advanced Image Serving:** Cloudinary auto-formats images to WebP/AVIF and resizes them based on viewport (e.g., `w_600` for grid, `w_1600` for lightbox).
-3. **Hardware-Tiered Rendering:** The custom `AsciiRenderer` calculates device performance via `devicePixelRatio` and core count, scaling the canvas resolution and framerate to save CPU on mobile devices.
+3. **Hardware-Tiered Rendering:** The custom `AsciiRenderer` calculates device performance via CPU cores, memory, and a canvas benchmark, scaling the canvas resolution and framerate to save CPU on mobile devices.
 4. **Deferred Execution:** Heavy JavaScript calculations (like the ASCII video parsing) are wrapped in `setTimeout` to prevent Main-Thread blocking during the initial page paint (LCP).
 5. **Critical CSS & Inline SVGs:** Non-critical CSS is deferred using `media="print"`, and icons are inlined directly into the HTML to minimize HTTP requests.
 

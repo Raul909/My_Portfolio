@@ -1,8 +1,12 @@
 /** @returns {number} */
 export function detectStaticTier() {
+    const supportsDeviceMemory = 'deviceMemory' in navigator;
     const cores = /** @type {*} */ (navigator).hardwareConcurrency || 4;
-    const memory = /** @type {*} */ (navigator).deviceMemory || 4;
+    const memory = supportsDeviceMemory ? /** @type {*} */ (navigator).deviceMemory : (cores >= 8 ? 8 : cores >= 4 ? 4 : 2);
     const isMobile = /Mobi|Android/i.test(navigator.userAgent);
+    const saveData = /** @type {*} */ (navigator).connection && /** @type {*} */ (navigator).connection.saveData === true;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion || saveData) return 1;
     if (cores >= 8 && memory >= 8 && !isMobile) return 3;
     if (cores >= 4 && memory >= 4) return 2;
     return 1;
@@ -25,13 +29,19 @@ export async function detectBenchmarkTier() {
         }
     }
     const elapsed = performance.now() - start;
+    const supportsDeviceMemory = 'deviceMemory' in navigator;
     const cores = /** @type {*} */ (navigator).hardwareConcurrency || 4;
-    const memory = /** @type {*} */ (navigator).deviceMemory || 4;
+    const memory = supportsDeviceMemory ? /** @type {*} */ (navigator).deviceMemory : (cores >= 8 ? 8 : cores >= 4 ? 4 : 2);
     let score = 0;
     score += Math.min(cores / 8, 1) * 25;
     score += Math.min(memory / 8, 1) * 25;
     score += elapsed < 25 ? 50 : elapsed < 60 ? 35 : elapsed < 120 ? 20 : 10;
-    return score >= 70 ? 3 : score >= 40 ? 2 : 1;
+    const isMobile = /Mobi|Android/i.test(navigator.userAgent);
+    const saveData = /** @type {*} */ (navigator).connection && /** @type {*} */ (navigator).connection.saveData === true;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let finalTier = score >= 70 ? 3 : score >= 40 ? 2 : 1;
+    if (isMobile || prefersReducedMotion || saveData) finalTier = Math.min(finalTier, 2);
+    return finalTier;
 }
 
 /**
