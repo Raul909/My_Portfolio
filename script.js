@@ -317,7 +317,7 @@ async function fetchGitHubRepos() {
             const LIVE_URLS = {
                 'My_Portfolio': 'https://rahul-biswas-portfolio.pages.dev/',
                 'Tic-Tac-Toe-Space': 'https://tic-tac-toe-space.pages.dev/',
-                'FXSound_For_Linux': 'https://fxsound-for-linux.pages.dev/'
+                'FXSound_For_Linux': 'https://fxsound-linux.pages.dev/'
             };
             let liveUrl = repo.homepage && repo.homepage.trim() ? repo.homepage.trim() : (LIVE_URLS[repo.name] || null);
             if (!liveUrl && repo.name.toLowerCase().includes('portfolio')) {
@@ -328,7 +328,10 @@ async function fetchGitHubRepos() {
             }
 
             // Preview: use GitHub social preview as it is more reliable
-            const previewSrc = `https://opengraph.githubassets.com/1/Raul909/${repo.name}`;
+            let previewSrc = `https://opengraph.githubassets.com/1/Raul909/${repo.name}`;
+            if (repo.name === 'Nothing-Air-Share') {
+                previewSrc = 'https://raw.githubusercontent.com/Raul909/Nothing-Air-Share/main/apk/icon_dark.png';
+            }
             const safePreviewSrc = sanitizeUrl(previewSrc);
             const safeRepoName = escapeHTML(repo.name);
             const safeDescription = escapeHTML(repo.description || 'No description available.');
