@@ -49,7 +49,8 @@ export async function fetchGitHubRepos(containerId = 'github-projects') {
         filtered.forEach(repo => {
             const LIVE_URLS = /** @type {{ [key: string]: string }} */ ({
                 'My_Portfolio': 'https://rahul-biswas-portfolio.pages.dev/',
-                'Tic-Tac-Toe-Space': 'https://tic-tac-toe-space.pages.dev/'
+                'Tic-Tac-Toe-Space': 'https://tic-tac-toe-space.pages.dev/',
+                'FXSound_For_Linux': 'https://fxsound-for-linux.pages.dev/'
             });
             let liveUrl = repo.homepage && repo.homepage.trim() ? repo.homepage.trim() : (LIVE_URLS[repo.name] || null);
             if (!liveUrl && repo.name.toLowerCase().includes('portfolio')) {
@@ -57,11 +58,8 @@ export async function fetchGitHubRepos(containerId = 'github-projects') {
             }
             if (liveUrl) liveUrl = sanitizeUrl(liveUrl);
 
-            const previewSrc = liveUrl
-                ? `https://image.thum.io/get/width/600/crop/400/noanimate/${encodeURIComponent(liveUrl)}`
-                : null;
-
-            const safePreviewSrc = previewSrc ? sanitizeUrl(previewSrc) : '';
+            const previewSrc = `https://opengraph.githubassets.com/1/Raul909/${repo.name}`;
+            const safePreviewSrc = sanitizeUrl(previewSrc);
             const safeRepoName = escapeHTML(repo.name);
             const safeDescription = escapeHTML(repo.description || 'No description available.');
             const safeLanguage = escapeHTML(repo.language || '');
@@ -70,11 +68,9 @@ export async function fetchGitHubRepos(containerId = 'github-projects') {
             const card = document.createElement('div');
             card.className = 'project-card';
             card.innerHTML = `
-                ${safePreviewSrc ? `
                 <div class="project-preview">
-                    <img src="${safePreviewSrc}" alt="${safeRepoName} preview" class="project-preview-image" loading="lazy" width="600" height="340">
+                    <img src="${safePreviewSrc}" alt="${safeRepoName} preview" class="project-preview-image" loading="lazy" width="600" height="340" style="width: 100%; height: auto; display: block; border-radius: 6px; margin-bottom: 1rem;">
                 </div>
-                ` : ''}
                 <div class="project-content">
                     <h3>${safeRepoName.replace(/[-_]/g, ' ')}</h3>
                     <p>${safeDescription}</p>

@@ -315,22 +315,20 @@ async function fetchGitHubRepos() {
         filtered.forEach(repo => {
             // Determine live URL: prefer homepage, then known overrides
             const LIVE_URLS = {
-                'My_Portfolio': 'https://raul909portfolio.netlify.app/',
+                'My_Portfolio': 'https://rahul-biswas-portfolio.pages.dev/',
                 'Tic-Tac-Toe-Space': 'https://tic-tac-toe-space.pages.dev/',
+                'FXSound_For_Linux': 'https://fxsound-for-linux.pages.dev/'
             };
             let liveUrl = repo.homepage && repo.homepage.trim() ? repo.homepage.trim() : (LIVE_URLS[repo.name] || null);
             if (!liveUrl && repo.name.toLowerCase().includes('portfolio')) {
-                liveUrl = 'https://raul909portfolio.netlify.app/';
+                liveUrl = 'https://rahul-biswas-portfolio.pages.dev/';
             }
             if (liveUrl) {
                 liveUrl = sanitizeUrl(liveUrl);
             }
 
-            // Preview: use screenshot for repos with a live URL, else GitHub repo name as fallback
-            const previewSrc = liveUrl
-                ? `https://image.thum.io/get/width/600/crop/400/noanimate/${liveUrl}`
-                : null;
-
+            // Preview: use GitHub social preview as it is more reliable
+            const previewSrc = `https://opengraph.githubassets.com/1/Raul909/${repo.name}`;
             const safePreviewSrc = sanitizeUrl(previewSrc);
             const safeRepoName = escapeHTML(repo.name);
             const safeDescription = escapeHTML(repo.description || 'No description available.');
@@ -346,7 +344,7 @@ async function fetchGitHubRepos() {
                          class="project-preview-image"
                          loading="lazy"
                          width="600" height="340"
-                         style="width: 100%; height: auto; display: ${safePreviewSrc ? 'block' : 'none'}; border-radius: 6px; margin-bottom: 1rem;">
+                         style="width: 100%; height: auto; display: block; border-radius: 6px; margin-bottom: 1rem;">
                 </div>
                 <div class="project-content">
                     <h3>${safeRepoName.replace(/[-_]/g, ' ')}</h3>
