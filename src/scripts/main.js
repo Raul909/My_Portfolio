@@ -474,6 +474,15 @@ if (cursor && !prefersReducedMotion && !isMobile) {
 }
 
 // ─── Boot ──────────────────────────────────────────────────────────────────
+let heroRenderer;
+
+// Initialize the Hero ASCII background immediately for fastest LCP
+document.addEventListener('DOMContentLoaded', () => {
+    if (prefersReducedMotion) return;
+    const config = TIER_CONFIG[hardwareTier].ascii;
+    heroRenderer = new AsciiRenderer('bg-video-source', 'ascii-video', 'home', hardwareTier, config);
+});
+
 window.addEventListener('load', () => {
     const preloader = document.getElementById('preloader');
     if (preloader) {
@@ -485,11 +494,14 @@ window.addEventListener('load', () => {
 
     requestIdleCallback(async () => {
         const refined = await detectHardwareTier();
-        applyTier(refined);
+        if (refined !== hardwareTier) {
+            applyTier(refined);
+            if (heroRenderer) {
+                heroRenderer.updateTier(refined, TIER_CONFIG[refined].ascii);
+            }
+        }
 
         const config = TIER_CONFIG[refined].ascii;
-
-        new AsciiRenderer('bg-video-source', 'ascii-video', 'home', refined, config);
 
         setTimeout(() => {
             new AsciiRenderer('video-editing-source', 'video-editing-ascii', 'videos', refined, config);

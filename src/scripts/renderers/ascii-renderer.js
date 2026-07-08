@@ -123,6 +123,7 @@ export class AsciiRenderer {
         }, { threshold: 0.02 });
 
         if (document.readyState === 'complete') {
+            this.handleResize();
             this.observer.observe(/** @type {HTMLElement} */ (this.section));
         } else {
             window.addEventListener('load', () => {

@@ -922,6 +922,7 @@ class AsciiRenderer {
         }, { threshold: 0.02 });
         
         if (document.readyState === 'complete') {
+            this.handleResize();
             this.observer.observe(this.section);
         } else {
             window.addEventListener('load', () => {
@@ -1307,7 +1308,16 @@ function applyTier(tier) {
     window.dispatchEvent(new CustomEvent('tier-change', { detail: { tier } }));
 }
 
-// Initialize ASCII video backgrounds after page load
+let heroRenderer;
+
+// Initialize the Hero ASCII background immediately for fastest LCP
+document.addEventListener('DOMContentLoaded', () => {
+    if (prefersReducedMotion) return;
+    // Use the statically calculated hardwareTier immediately
+    heroRenderer = new AsciiRenderer('bg-video-source', 'ascii-video', 'home', hardwareTier, TIER_CONFIG[hardwareTier].ascii);
+});
+
+// Initialize other heavy tasks after page load
 window.addEventListener('load', () => {
     const preloader = document.getElementById('preloader');
     if (preloader) {
@@ -1318,10 +1328,14 @@ window.addEventListener('load', () => {
     if (prefersReducedMotion) return;
 
     requestIdleCallback(async () => {
+        // Run performance benchmark for fine-tuned hardware tier detection
         const refined = await detectHardwareTier();
-        applyTier(refined);
-
-        new AsciiRenderer('bg-video-source', 'ascii-video', 'home', refined, TIER_CONFIG[refined].ascii);
+        if (refined !== hardwareTier) {
+            applyTier(refined);
+            if (heroRenderer) {
+                heroRenderer.updateTier(refined, TIER_CONFIG[refined].ascii);
+            }
+        }
 
         setTimeout(() => {
             new AsciiRenderer('video-editing-source', 'video-editing-ascii', 'videos', refined, TIER_CONFIG[refined].ascii);
