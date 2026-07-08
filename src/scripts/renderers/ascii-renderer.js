@@ -58,7 +58,7 @@ export class AsciiRenderer {
 
         if (!this.video || !this.canvas || !this.section) return;
 
-        this.ctx = this.canvas.getContext('2d', { alpha: false });
+        this.ctx = this.canvas.getContext('2d');
 
         if (this.tier === 3) {
             this.fontSize = options.fontSize || 6;
@@ -188,6 +188,8 @@ export class AsciiRenderer {
         }
 
         this.updateBounds();
+        this.logicalWidth = width;
+        this.logicalHeight = height;
         const dpr = window.devicePixelRatio || 1;
         this.canvas.width = width * dpr;
         this.canvas.height = height * dpr;
@@ -281,10 +283,10 @@ export class AsciiRenderer {
         this.ctx.textAlign = 'left';
         this.ctx.textBaseline = 'top';
         if (this.tier === 1) {
-            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.clearRect(0, 0, this.logicalWidth, this.logicalHeight);
         } else {
             this.ctx.fillStyle = this.getBackgroundColor();
-            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
         }
         this.buildCharAtlas();
 
@@ -306,10 +308,10 @@ export class AsciiRenderer {
                 this.offscreenCtx.putImageData(new ImageData(data, this.cols, this.rows), 0, 0);
             }
             this.ctx.globalCompositeOperation = 'source-in';
-            this.ctx.drawImage(this.offscreenCanvas, 0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.drawImage(this.offscreenCanvas, 0, 0, this.logicalWidth, this.logicalHeight);
             this.ctx.globalCompositeOperation = 'destination-over';
-            this.ctx.fillStyle = '#080808';
-            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.fillStyle = this.getBackgroundColor();
+            this.ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
             this.ctx.globalCompositeOperation = 'source-over';
         } else {
             for (let i = 0; i < this.cachedAsciiItems.length; i++) {
@@ -365,10 +367,10 @@ export class AsciiRenderer {
         const data = imageData.data;
 
         if (this.tier === 1) {
-            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.clearRect(0, 0, this.logicalWidth, this.logicalHeight);
         } else {
             this.ctx.fillStyle = this.getBackgroundColor();
-            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
         }
 
         const currentFontSize = Math.round(this.charHeight);
@@ -433,10 +435,10 @@ export class AsciiRenderer {
 
         if (this.tier === 1) {
             this.ctx.globalCompositeOperation = 'source-in';
-            this.ctx.drawImage(this.offscreenCanvas, 0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.drawImage(this.offscreenCanvas, 0, 0, this.logicalWidth, this.logicalHeight);
             this.ctx.globalCompositeOperation = 'destination-over';
             this.ctx.fillStyle = this.getBackgroundColor();
-            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
             this.ctx.globalCompositeOperation = 'source-over';
         }
 

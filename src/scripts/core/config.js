@@ -8,7 +8,7 @@ export const TIER_CONFIG = {
             fps: 12,
             maxCells: 5000,
             playbackRate: 0.8,
-            mouseDistortion: false,
+            mouseDistortion: true,
             filter: 'none'
         },
         tilt: { enabled: false },
