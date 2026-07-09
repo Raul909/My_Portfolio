@@ -140,7 +140,7 @@
 }
 
 .lightbox-prev:hover, .lightbox-next:hover {
-    background: rgba(0, 212, 255, 0.2);
+    background: rgba(var(--accent-rgb), 0.2);
     transform: translateY(-50%) scale(1.05);
 }
 

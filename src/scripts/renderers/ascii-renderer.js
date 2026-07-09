@@ -5,7 +5,7 @@ export class AsciiRenderer {
      * @param {string} canvasId
      * @param {string} sectionId
      * @param {number} tier
-     * @param {{ density?: string; filter?: string; fontSize?: number; fps?: number; playbackRate?: number; mouseDistortion?: boolean; }} [options={}]
+     * @param {{ density?: string; filter?: string; fontSize?: number; fps?: number; playbackRate?: number; mouseDistortion?: boolean; videoPreload?: string; }} [options={}]
      */
     constructor(videoId, canvasId, sectionId, tier, options = {}) {
         /** @type {HTMLVideoElement | null} */
@@ -32,6 +32,8 @@ export class AsciiRenderer {
         this.charHeight = 0;
         this.cols = 0;
         this.rows = 0;
+        this.logicalWidth = 0;
+        this.logicalHeight = 0;
         /** @type {ImageData | null} */
         this.frameCache = null;
         this.cachedVideoTime = -1;
@@ -60,6 +62,9 @@ export class AsciiRenderer {
 
         this.ctx = this.canvas.getContext('2d');
 
+        // Tier-driven video preload policy (TIER_CONFIG is the source of truth).
+        if (options.videoPreload) this.video.setAttribute('preload', options.videoPreload);
+
         if (this.tier === 3) {
             this.fontSize = options.fontSize || 6;
             this.targetFPS = options.fps || 30;
@@ -78,8 +83,6 @@ export class AsciiRenderer {
         this.charHeight = this.fontSize;
         this.fpsInterval = 1000 / this.targetFPS;
         this.canvasBounds = this.canvas.getBoundingClientRect();
-        this._videoReady = false;
-        this._warnedReadyState = false;
 
         this.handleResize = this.handleResize.bind(this);
         this.renderFrame = this.renderFrame.bind(this);
@@ -132,6 +135,14 @@ export class AsciiRenderer {
             });
         }
 
+        // The video may have already fired loadedmetadata/loadeddata/canplay
+        // before these listeners were attached (fast or cached load beating
+        // DOMContentLoaded). Without this sync, handleVideoReady never runs and
+        // the render loop stays gated forever, leaving the canvas blank.
+        if (this.video.readyState >= 2) {
+            this.handleVideoReady();
+        }
+
         const handleInteraction = () => {
             if (this.section && this.video) {
                 const rect = this.section.getBoundingClientRect();
@@ -159,8 +170,6 @@ export class AsciiRenderer {
      * Called when the video has enough metadata/data to be rendered.
      */
     handleVideoReady() {
-        this._videoReady = true;
-        this._warnedReadyState = false;
         this.handleResize();
         if (this.section && this.video) {
             const rect = this.section.getBoundingClientRect();
@@ -351,14 +360,10 @@ export class AsciiRenderer {
 
         const isMouseClose = this.mouseDistortion && this.mouseX > -500 && this.mouseY > -500;
 
-        if (!this._videoReady || this.video.readyState < 2) {
-            if (!this._warnedReadyState) {
-                console.warn('[AsciiRenderer] Video not ready yet, waiting...');
-                this._warnedReadyState = true;
-            }
-            return;
-        }
-        this._warnedReadyState = false;
+        // HAVE_CURRENT_DATA (2) is the real requirement for drawImage(video).
+        // Gate on readyState directly rather than the event-set _videoReady flag,
+        // which can be missed if the video loads before listeners are attached.
+        if (this.video.readyState < 2) return;
 
         if (this.filter !== 'none') this.offscreenCtx.filter = this.filter;
         this.offscreenCtx.drawImage(this.video, 0, 0, this.cols, this.rows);
@@ -449,13 +454,16 @@ export class AsciiRenderer {
 
     /**
      * @param {number} newTier
-     * @param {{ fontSize?: number; fps?: number; playbackRate?: number; filter?: string; mouseDistortion?: boolean; }} config
+     * @param {{ fontSize?: number; fps?: number; playbackRate?: number; filter?: string; mouseDistortion?: boolean; videoPreload?: string; }} config
      */
     updateTier(newTier, config) {
         this.tier = newTier;
         this.fontSize = config.fontSize || 18;
         this.targetFPS = config.fps || 12;
-        if (this.video) this.video.playbackRate = config.playbackRate || 0.8;
+        if (this.video) {
+            this.video.playbackRate = config.playbackRate || 0.8;
+            if (config.videoPreload) this.video.setAttribute('preload', config.videoPreload);
+        }
         this.filter = config.filter || 'none';
         this.mouseDistortion = config.mouseDistortion !== false;
         this.fpsInterval = 1000 / this.targetFPS;

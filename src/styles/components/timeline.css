@@ -30,14 +30,19 @@
     width: 280px;
     padding: 1.5rem;
     border-radius: 1rem;
-    background: rgba(14,14,20,0.6);
-    border: 1px solid rgba(255,255,255,0.06);
+    background: rgba(26,25,24,0.6);
+    border: 1px solid var(--border);
     backdrop-filter: blur(12px);
     scroll-snap-align: center;
     position: relative;
     z-index: 1;
     transition: transform 0.3s ease;
     padding-top: 2.25rem;
+}
+
+.light-theme .achievement-card {
+    background: var(--bg-card);
+    border-color: var(--border);
 }
 
 .ach-type-badge {
@@ -54,9 +59,9 @@
 }
 
 .ach-type-badge.job {
-    background: rgba(0, 212, 255, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--accent);
-    border: 1px solid rgba(0, 212, 255, 0.3);
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
 }
 
 .ach-type-badge.award {
@@ -96,13 +101,13 @@
 }
 
 .achievement-card h4 {
-    color: #F0F0F5;
+    color: var(--text-primary);
     font-weight: 700;
     margin-bottom: 0.25rem;
 }
 
 .achievement-card p {
-    color: #8A8A95;
+    color: var(--text-secondary);
     font-size: 0.875rem;
     margin: 0;
 }

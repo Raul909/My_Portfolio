@@ -12,6 +12,7 @@
 @import './components/cursor.css';
 @import './layout.css';
 @import './animations.css';
+@import './tiers.css';
 
 :focus-visible {
     outline: 2px solid var(--accent);

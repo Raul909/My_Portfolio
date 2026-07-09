@@ -59,7 +59,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     line-height: 1.4;
-    text-shadow: 0 0 40px rgba(0, 212, 255, 0.15);
+    text-shadow: 0 0 40px rgba(var(--accent-rgb), 0.15);
     margin-bottom: 2rem;
     display: flex;
     flex-wrap: wrap;
@@ -115,14 +115,14 @@
     background: transparent;
     color: var(--accent);
     border: 1px solid var(--accent);
-    box-shadow: 0 4px 14px rgba(0, 212, 255, 0.15);
+    box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.15);
 }
 
 .btn-primary:hover {
     background: var(--accent);
     color: var(--bg);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 212, 255, 0.35);
+    box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.35);
 }
 
 .btn-secondary {

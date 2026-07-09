@@ -1,4 +1,4 @@
-import { TIER_CONFIG } from './core/config.js';
+import { getTierConfig } from './core/config.js';
 import { AsciiRenderer } from './renderers/ascii-renderer.js';
 import { fetchGitHubRepos } from './features/github.js';
 import { loadYouTubeVideos } from './features/youtube.js';
@@ -22,32 +22,37 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 const supportsDeviceMemory = 'deviceMemory' in navigator;
 const cores = /** @type {*} */ (navigator).hardwareConcurrency || 4;
 const memory = supportsDeviceMemory ? /** @type {*} */ (navigator).deviceMemory : (cores >= 8 ? 8 : cores >= 4 ? 4 : 2);
-const isMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
 const saveData = typeof navigator !== 'undefined' && /** @type {*} */ (navigator).connection && 'saveData' in /** @type {*} */ (navigator).connection ? /** @type {*} */ (navigator).connection.saveData : false;
+let isMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
 
-let hardwareTier = 1;
-if (!prefersReducedMotion && !saveData) {
-    if (cores >= 8 && memory >= 8 && !isMobile) {
-        hardwareTier = 3;
-    } else if (cores >= 4 && memory >= 4) {
-        hardwareTier = 2;
-    }
+/**
+ * Synchronous tier guess from static device signals. Data-saver and
+ * reduced-motion users are always pinned to tier 1 — the benchmark pass
+ * (detectHardwareTier) honours the same rule so it can never upgrade them.
+ * @returns {number}
+ */
+function computeSyncTier() {
+    if (prefersReducedMotion || saveData) return 1;
+    if (cores >= 8 && memory >= 8 && !isMobile) return 3;
+    if (cores >= 4 && memory >= 4) return 2;
+    return 1;
 }
 
+let hardwareTier = computeSyncTier();
 document.documentElement.classList.add(`tier-${hardwareTier}`);
 
-// Re-evaluate tier on resize/orientation change
+// Re-evaluate tier on resize/orientation change — re-detect in place rather
+// than a full reload, so scroll position and in-flight state are preserved.
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let resizeTimer;
 window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-        const wasMobile = isMobile;
         const nowMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
-        if (wasMobile !== nowMobile) {
-            window.location.reload();
-        }
-    }, 500);
+        if (nowMobile === isMobile) return;
+        isMobile = nowMobile;
+        applyTier(computeSyncTier());
+    }, 250);
 }, { passive: true });
 
 // ─── Preloader ──────────────────────────────────────────────────────────────
@@ -186,13 +191,13 @@ const animObserver = new IntersectionObserver((entries) => {
             animObserver.unobserve(entry.target);
         }
     });
-}, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+}, { threshold: getTierConfig(hardwareTier).reveal.threshold, rootMargin: '0px 0px -60px 0px' });
 
 /**
  * @param {Document | HTMLElement} [container=document]
  */
 function observeCards(container = document) {
-    if (hardwareTier === 1) {
+    if (!getTierConfig(hardwareTier).reveal.stagger) {
         container.querySelectorAll('.about-card, .project-card, .video-card, .gallery-item').forEach(el => {
             const elem = /** @type {HTMLElement} */ (el);
             elem.style.opacity = '1';
@@ -218,7 +223,7 @@ window.addEventListener('new-cards-added', (e) => {
 
 // ─── 3D Tilt Effect ────────────────────────────────────────────────────────
 function add3DTiltEffect() {
-    if (prefersReducedMotion || hardwareTier === 1) return;
+    if (prefersReducedMotion || !getTierConfig(hardwareTier).tilt.enabled) return;
     document.querySelectorAll('.tilt-card, .project-card, .about-card').forEach(card => {
         const c = /** @type {HTMLElement & { dataset: { tiltAdded?: string } }} */ (card);
         if (c.dataset.tiltAdded) return;
@@ -279,7 +284,7 @@ function type() {
     setTimeout(type, isDeleting ? 50 : 150);
 }
 
-if (prefersReducedMotion) {
+if (prefersReducedMotion || !getTierConfig(hardwareTier).typing.animated) {
     if (typingText) typingText.textContent = phrases[0];
 } else {
     type();
@@ -415,19 +420,36 @@ async function detectHardwareTier() {
     score += elapsed < 25 ? 50 : elapsed < 60 ? 35 : elapsed < 120 ? 20 : 10;
 
     let finalTier = score >= 70 ? 3 : score >= 40 ? 2 : 1;
-    if (isMobile || prefersReducedMotion || saveData) {
-        finalTier = Math.min(finalTier, 2);
-    }
+    // Data-saver / reduced-motion are pinned to tier 1 (never upgraded);
+    // mobile is capped at tier 2. Keeps the benchmark consistent with computeSyncTier.
+    if (saveData || prefersReducedMotion) return 1;
+    if (isMobile) finalTier = Math.min(finalTier, 2);
     return finalTier;
 }
 
 /**
+ * Renderer options for a tier — the ascii settings plus the tier's video
+ * preload policy, so TIER_CONFIG stays the single source of truth.
+ * @param {number} tier
+ */
+function rendererOptions(tier) {
+    const cfg = getTierConfig(tier);
+    return { ...cfg.ascii, videoPreload: cfg.videoPreload };
+}
+
+/**
+ * Apply a tier everywhere: the <html> class, live renderers, and listeners.
+ * No-ops when the tier is unchanged.
  * @param {number} tier
  */
 function applyTier(tier) {
+    if (tier === hardwareTier) return;
     hardwareTier = tier;
     document.documentElement.classList.remove('tier-1', 'tier-2', 'tier-3');
     document.documentElement.classList.add(`tier-${tier}`);
+    const opts = rendererOptions(tier);
+    if (heroRenderer) heroRenderer.updateTier(tier, opts);
+    if (videoEditingRenderer) videoEditingRenderer.updateTier(tier, opts);
     window.dispatchEvent(new CustomEvent('tier-change', { detail: { tier } }));
 }
 
@@ -474,13 +496,15 @@ if (cursor && !prefersReducedMotion && !isMobile) {
 }
 
 // ─── Boot ──────────────────────────────────────────────────────────────────
+/** @type {AsciiRenderer | undefined} */
 let heroRenderer;
+/** @type {AsciiRenderer | undefined} */
+let videoEditingRenderer;
 
 // Initialize the Hero ASCII background immediately for fastest LCP
 document.addEventListener('DOMContentLoaded', () => {
     if (prefersReducedMotion) return;
-    const config = TIER_CONFIG[hardwareTier].ascii;
-    heroRenderer = new AsciiRenderer('bg-video-source', 'ascii-video', 'home', hardwareTier, config);
+    heroRenderer = new AsciiRenderer('bg-video-source', 'ascii-video', 'home', hardwareTier, rendererOptions(hardwareTier));
 });
 
 window.addEventListener('load', () => {
@@ -494,17 +518,10 @@ window.addEventListener('load', () => {
 
     requestIdleCallback(async () => {
         const refined = await detectHardwareTier();
-        if (refined !== hardwareTier) {
-            applyTier(refined);
-            if (heroRenderer) {
-                heroRenderer.updateTier(refined, TIER_CONFIG[refined].ascii);
-            }
-        }
-
-        const config = TIER_CONFIG[refined].ascii;
+        applyTier(refined); // no-ops if unchanged; updates the hero renderer
 
         setTimeout(() => {
-            new AsciiRenderer('video-editing-source', 'video-editing-ascii', 'videos', refined, config);
+            videoEditingRenderer = new AsciiRenderer('video-editing-source', 'video-editing-ascii', 'videos', hardwareTier, rendererOptions(hardwareTier));
         }, 500);
     }, { timeout: 1000 });
 

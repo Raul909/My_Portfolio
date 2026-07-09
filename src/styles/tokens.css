@@ -29,6 +29,7 @@
     --text-primary: #F0EBE1;
     --text-secondary: #A8A39D;
     --accent: #D97757;
+    --accent-rgb: 217, 119, 87;
     --accent-dark: #B55F42;
     --accent-secondary: #658D7C;
     --accent-tertiary: #84758A;
@@ -51,6 +52,7 @@
     --text-primary: #2C2B2A;
     --text-secondary: #6B6865;
     --accent: #008eb3;
+    --accent-rgb: 0, 142, 179;
     --accent-dark: #006b8c;
     --accent-dim: rgba(0, 142, 179, 0.12);
     --surface: rgba(0, 0, 0, 0.03);

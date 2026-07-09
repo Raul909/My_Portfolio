@@ -46,7 +46,7 @@ footer {
     letter-spacing: -1.5px;
     position: relative;
     color: var(--title-primary);
-    text-shadow: 0 0 30px rgba(217, 119, 87, 0.15);
+    text-shadow: 0 0 30px rgba(var(--accent-rgb), 0.15);
 }
 
 .section-title::after {
