@@ -17,7 +17,6 @@ Thumbs.db
 .env.local
 
 # Build outputs
-dist/
 style.min.css
 script.min.js
 node_modules/
@@ -44,6 +43,6 @@ lh-audit.json
 AGENTS.md
 
 # Temp files
-hero.mp4
+/hero.mp4
 /old_script.js
 .commandcode/
