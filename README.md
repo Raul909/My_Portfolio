@@ -12,8 +12,8 @@ Personal portfolio — developer, video editor, photographer.
 - **Frontend:** Vanilla HTML5, CSS3, ES6 JavaScript.
 - **Media Processing:** Cloudinary (Dynamic formatting/compression) & Thum.io (Live website previews).
 - **Forms:** Web3Forms for serverless contact handling.
-- **Build System:** Custom Node.js build script (`build.js`) using `clean-css` and `terser` for asset minification.
-- **Deployment:** Netlify with custom caching headers and strict Content Security Policies.
+- **Build System:** Vite for fast bundling and asset minification.
+- **Deployment:** Netlify/Cloudflare Pages with custom caching headers and strict Content Security Policies.
 
 ## Performance Optimizations (100/100 Lighthouse)
 To achieve perfect Lighthouse scores, this portfolio utilizes the following techniques:

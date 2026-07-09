@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://rahul-biswas-portfolio.pages.dev/sitemap.xml
