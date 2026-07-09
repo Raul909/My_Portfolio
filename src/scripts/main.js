@@ -501,13 +501,19 @@ let heroRenderer;
 /** @type {AsciiRenderer | undefined} */
 let videoEditingRenderer;
 
-// Initialize the Hero ASCII background immediately for fastest LCP
-document.addEventListener('DOMContentLoaded', () => {
+// Initialize the Hero ASCII background for fastest LCP
+function initHero() {
     if (prefersReducedMotion) return;
     heroRenderer = new AsciiRenderer('bg-video-source', 'ascii-video', 'home', hardwareTier, rendererOptions(hardwareTier));
-});
+}
 
-window.addEventListener('load', () => {
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHero);
+} else {
+    initHero();
+}
+
+function initRest() {
     const preloader = document.getElementById('preloader');
     if (preloader) {
         preloader.classList.add('fade-out');
@@ -535,4 +541,10 @@ window.addEventListener('load', () => {
         observeCards();
         add3DTiltEffect();
     });
-});
+}
+
+if (document.readyState === 'complete') {
+    initRest();
+} else {
+    window.addEventListener('load', initRest);
+}
