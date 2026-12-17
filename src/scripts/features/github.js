@@ -29,7 +29,9 @@ export async function fetchGitHubRepos(containerId = 'github-projects') {
         }
 
         if (!repos) {
-            const res = await fetch('/api/github');
+            let res = await fetch('/api/github');
+            // The server shares GitHub's anonymous limit with other sites, so fall back to the visitor's own.
+            if (!res.ok) res = await fetch('https://api.github.com/users/Raul909/repos?sort=pushed&per_page=12&type=owner');
             if (!res.ok) throw new Error('GitHub API error');
             repos = /** @type {Array<any>} */ (await res.json());
 
