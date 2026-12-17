@@ -43,7 +43,7 @@ export async function fetchGitHubRepos(containerId = 'github-projects') {
             }
         }
 
-        const filtered = /** @type {Array<{ fork: boolean; name: string; homepage: string | null; description: string | null; language: string | null; html_url: string; stargazers_count: number; forks_count: number; }>} */ (repos.filter(r => !r.fork)).slice(0, 6);
+        const filtered = /** @type {Array<{ fork: boolean; name: string; homepage: string | null; description: string | null; language: string | null; html_url: string; stargazers_count: number; forks_count: number; }>} */ (repos.filter(r => !r.fork && r.name !== 'Raul909')).slice(0, 6);
         container.innerHTML = '';
 
         filtered.forEach(repo => {

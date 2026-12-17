@@ -21,6 +21,7 @@
         "cancelAnimationFrame": "readonly",
         "IntersectionObserver": "readonly",
         "ResizeObserver": "readonly",
+        "MutationObserver": "readonly",
         "Image": "readonly",
         "DOMParser": "readonly",
         "performance": "readonly",

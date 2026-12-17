@@ -67,6 +67,7 @@
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/rock-salt.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/videos/clouds.jpg" as="image" />
   </head>
   <body>
     <div class="custom-cursor" aria-hidden="true"></div>
@@ -138,9 +139,9 @@
     <main role="main">
       <section id="home" class="hero">
         <div id="ascii-bg" aria-hidden="true" role="presentation">
-          <video id="bg-video-source" loop muted autoplay playsinline preload="auto" style="position: absolute; opacity: 0; pointer-events: none;">
-            <source src="/videos/hero.webm" type="video/webm">
-            <source src="/videos/hero.mp4" type="video/mp4">
+          <video id="bg-video-source" loop muted playsinline preload="none" data-poster="/videos/clouds.jpg" style="position: absolute; opacity: 0; pointer-events: none;">
+            <source src="/videos/clouds.webm" type="video/webm">
+            <source src="/videos/clouds.mp4" type="video/mp4">
           </video>
           <canvas id="ascii-video"></canvas>
         </div>
@@ -178,6 +179,10 @@
           aria-label="Scroll to about section"
           >↓</a
         >
+        <button type="button" class="motion-toggle" aria-label="Pause background video">
+          <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+          <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z" /></svg>
+        </button>
       </section>
 
       <section id="about" class="about section-reveal">
@@ -484,9 +489,9 @@
 
       <section id="videos" class="videos">
         <div class="ascii-videos-bg" aria-hidden="true" role="presentation">
-          <video id="video-editing-source" loop muted autoplay playsinline preload="none" style="position: absolute; opacity: 0; pointer-events: none;">
-            <source src="/videos/video-edit.webm" type="video/webm">
-            <source src="/videos/video-edit.mp4" type="video/mp4">
+          <video id="video-editing-source" loop muted playsinline preload="none" data-poster="/videos/fields.jpg" style="position: absolute; opacity: 0; pointer-events: none;">
+            <source src="/videos/fields.webm" type="video/webm">
+            <source src="/videos/fields.mp4" type="video/mp4">
           </video>
           <canvas id="video-editing-ascii"></canvas>
         </div>

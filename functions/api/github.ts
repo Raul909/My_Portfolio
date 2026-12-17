@@ -2,27 +2,27 @@ interface Env {
     GITHUB_TOKEN?: string;
 }
 
-export async function onRequest(context: { request: Request; env: Env }): Promise<Response> {
-    const url = new URL(context.request.url);
-    const githubPath = url.searchParams.get('path') || 'users/Raul909/repos?sort=updated&per_page=12&type=owner';
+// Fixed on purpose: taking the path from the request would let anyone read
+// whatever GITHUB_TOKEN can see.
+const REPOS_URL = 'https://api.github.com/users/Raul909/repos?sort=pushed&per_page=12&type=owner';
 
+export async function onRequest({ env }: { env: Env }): Promise<Response> {
     const headers: Record<string, string> = {
         'User-Agent': 'rahul-biswas-portfolio',
         Accept: 'application/vnd.github.v3+json',
     };
 
-    if (context.env.GITHUB_TOKEN) {
-        headers.Authorization = `Bearer ${context.env.GITHUB_TOKEN}`;
-    }
-
     try {
-        const response = await fetch(`https://api.github.com/${githubPath}`, { headers });
-        const data = await response.json();
-        return new Response(JSON.stringify(data), {
+        let response = env.GITHUB_TOKEN
+            ? await fetch(REPOS_URL, { headers: { ...headers, Authorization: `Bearer ${env.GITHUB_TOKEN}` } })
+            : await fetch(REPOS_URL, { headers });
+        // The list is public, so an expired token shouldn't empty the page.
+        if (response.status === 401) response = await fetch(REPOS_URL, { headers });
+        return new Response(await response.text(), {
             status: response.status,
             headers: {
                 'Content-Type': 'application/json',
-                'Cache-Control': 'public, max-age=300, s-maxage=300',
+                'Cache-Control': response.ok ? 'public, max-age=300, s-maxage=300' : 'no-store',
             },
         });
     } catch {
