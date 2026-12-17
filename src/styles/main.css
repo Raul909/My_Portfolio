@@ -1,33 +1,5 @@
 @import './tokens.css';
-@import './reset.css';
-@import './components/navbar.css';
-@import './components/hero.css';
-@import './components/cards.css';
-@import './components/timeline.css';
-@import './components/projects.css';
-@import './components/videos.css';
-@import './components/gallery.css';
-@import './components/contact.css';
-@import './components/preloader.css';
-@import './components/cursor.css';
-@import './layout.css';
-@import './animations.css';
-@import './tiers.css';
-
-:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-::selection {
-    background: var(--accent);
-    color: var(--bg);
-}
+@import './base.css';
+@import './hero.css';
+@import './sections.css';
+@import './lightbox.css';

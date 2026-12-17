@@ -1,25 +1,23 @@
 # Rahul Biswas
 
-Personal portfolio — developer, video editor, photographer.
+My portfolio: projects, videos and photographs.
 
-🌐 **Live:** [rahul-biswas-portfolio.pages.dev](https://rahul-biswas-portfolio.pages.dev/)
+**Live:** [rahul-biswas-portfolio.pages.dev](https://rahul-biswas-portfolio.pages.dev/)
 
----
+## How it's built
 
-© 2026 Rahul Biswas
+Plain HTML, CSS and JavaScript, bundled with Vite and hosted on Cloudflare Pages. No framework.
 
-## Tech Stack & Architecture
-- **Frontend:** Vanilla HTML5, CSS3, ES6 JavaScript.
-- **Media Processing:** Cloudinary (Dynamic formatting/compression) & Thum.io (Live website previews).
-- **Forms:** Web3Forms for serverless contact handling.
-- **Build System:** Vite for fast bundling and asset minification.
-- **Deployment:** Netlify/Cloudflare Pages with custom caching headers and strict Content Security Policies.
+- **ASCII video:** a WebGL shader turns a small looping clip into coloured characters (`src/scripts/renderers/ascii-background.js`). Without WebGL it falls back to a coarser canvas, and it lowers its own quality on slow devices.
+- **Project covers:** each one is a short function that decides which dots are lit (`src/scripts/features/covers.js`).
+- **Photographs:** served by Cloudinary at the size each screen needs (`src/scripts/features/gallery.js`).
+- **Contact form:** a Pages Function passes messages to Web3Forms (`functions/api/contact.ts`).
 
-## Performance Optimizations (100/100 Lighthouse)
-To achieve perfect Lighthouse scores, this portfolio utilizes the following techniques:
-1. **Dynamic Media Loading:** YouTube thumbnails and GitHub repo previews are dynamically fetched via REST APIs.
-2. **Advanced Image Serving:** Cloudinary auto-formats images to WebP/AVIF and resizes them based on viewport (e.g., `w_600` for grid, `w_1600` for lightbox).
-3. **Hardware-Tiered Rendering:** The custom `AsciiRenderer` calculates device performance via CPU cores, memory, and a canvas benchmark, scaling the canvas resolution and framerate to save CPU on mobile devices.
-4. **Deferred Execution:** Heavy JavaScript calculations (like the ASCII video parsing) are wrapped in `setTimeout` to prevent Main-Thread blocking during the initial page paint (LCP).
-5. **Critical CSS & Inline SVGs:** Non-critical CSS is deferred using `media="print"`, and icons are inlined directly into the HTML to minimize HTTP requests.
+## Running it
 
+```sh
+npm install
+npm run dev
+```
+
+`npm run build` writes the site to `dist/`. Anything merged to `main` is published by Cloudflare Pages.

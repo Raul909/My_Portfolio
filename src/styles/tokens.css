@@ -23,59 +23,25 @@
 }
 
 :root {
-    --bg: #1A1918;
-    --bg-transparent: rgba(26, 25, 24, 0);
-    --bg-card: rgba(30, 29, 28, 0.7);
-    --text-primary: #F0EBE1;
-    --text-secondary: #A8A39D;
-    --accent: #D97757;
-    --accent-rgb: 217, 119, 87;
-    --accent-dark: #B55F42;
-    --accent-secondary: #658D7C;
-    --accent-tertiary: #84758A;
-    --accent-dim: rgba(217, 119, 87, 0.12);
-    --surface: rgba(255, 255, 255, 0.05);
-    --surface-hover: rgba(255, 255, 255, 0.08);
-    --border: rgba(255, 255, 255, 0.08);
-    --border-active: rgba(217, 119, 87, 0.5);
-    --light: #F0EBE1;
-    --muted: #A8A39D;
-    --gradient: linear-gradient(135deg, var(--accent) 0%, var(--accent-tertiary) 100%);
-    --title-primary: #F9F8F6;
-    --title-accent: #D97757;
+    color-scheme: dark;
+    --bg: #0c0f14;
+    --bg-clear: rgba(12, 15, 20, 0);
+    --raise: #151a22;
+    --text: #e9edf2;
+    --muted: #9ba6b4;
+    --line: #262e39;
+    --accent: #ffa02e;
+    --on-accent: #17110a;
 }
 
 .light-theme {
-    --bg: #F9F8F6;
-    --bg-transparent: rgba(249, 248, 246, 0);
-    --bg-card: rgba(255, 255, 255, 0.85);
-    --text-primary: #2C2B2A;
-    --text-secondary: #6B6865;
-    --accent: #008eb3;
-    --accent-rgb: 0, 142, 179;
-    --accent-dark: #006b8c;
-    --accent-dim: rgba(0, 142, 179, 0.12);
-    --surface: rgba(0, 0, 0, 0.03);
-    --surface-hover: rgba(0, 0, 0, 0.06);
-    --border: rgba(0, 0, 0, 0.08);
-    --border-active: rgba(0, 142, 179, 0.5);
-    --light: #2C2B2A;
-    --muted: rgba(44, 43, 42, 0.7);
-    --title-primary: #1A1918;
-    --title-accent: #008eb3;
-}
-
-.glass-card {
-    background: var(--bg-card);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--border);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-.gradient-text {
-    background: var(--gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color-scheme: light;
+    --bg: #f3f5f6;
+    --bg-clear: rgba(243, 245, 246, 0);
+    --raise: #e7ebee;
+    --text: #12171d;
+    --muted: #525e6b;
+    --line: #d0d7dd;
+    --accent: #a34a00;
+    --on-accent: #ffffff;
 }
