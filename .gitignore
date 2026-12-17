@@ -47,3 +47,4 @@ AGENTS.md
 /old_script.js
 .commandcode/
 dist/
+.wrangler/

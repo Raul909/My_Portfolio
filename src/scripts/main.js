@@ -1,5 +1,5 @@
 import { getTierConfig } from './core/config.js';
-import { AsciiRenderer } from './renderers/ascii-renderer.js';
+import { AsciiBackground } from './renderers/ascii-background.js';
 import { fetchGitHubRepos } from './features/github.js';
 import { loadYouTubeVideos } from './features/youtube.js';
 import { loadPhotoGallery } from './features/gallery.js';
@@ -26,9 +26,8 @@ const saveData = typeof navigator !== 'undefined' && /** @type {*} */ (navigator
 let isMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
 
 /**
- * Synchronous tier guess from static device signals. Data-saver and
- * reduced-motion users are always pinned to tier 1 — the benchmark pass
- * (detectHardwareTier) honours the same rule so it can never upgrade them.
+ * Tier guess from static device signals. Data-saver and reduced-motion users
+ * are always pinned to tier 1.
  * @returns {number}
  */
 function computeSyncTier() {
@@ -394,51 +393,9 @@ if (contactForm) {
     });
 }
 
-// ─── Benchmark Tier Detection ──────────────────────────────────────────────
-/** @returns {Promise<number>} */
-async function detectHardwareTier() {
-    const bc = document.createElement('canvas');
-    bc.width = 200; bc.height = 100;
-    const bctx = /** @type {CanvasRenderingContext2D | null} */ (bc.getContext('2d'));
-    if (!bctx) return hardwareTier;
-
-    bctx.font = 'bold 18px "JetBrains Mono", monospace';
-
-    const start = performance.now();
-    for (let i = 0; i < 150; i++) {
-        bctx.fillStyle = '#ffffff';
-        bctx.fillRect(0, 0, 200, 100);
-        for (let c = 0; c < 40; c++) {
-            bctx.fillText('@W$9876', c * 10, (i % 10) * 10);
-        }
-    }
-    const elapsed = performance.now() - start;
-
-    let score = 0;
-    score += Math.min(cores / 8, 1) * 25;
-    score += Math.min(memory / 8, 1) * 25;
-    score += elapsed < 25 ? 50 : elapsed < 60 ? 35 : elapsed < 120 ? 20 : 10;
-
-    let finalTier = score >= 70 ? 3 : score >= 40 ? 2 : 1;
-    // Data-saver / reduced-motion are pinned to tier 1 (never upgraded);
-    // mobile is capped at tier 2. Keeps the benchmark consistent with computeSyncTier.
-    if (saveData || prefersReducedMotion) return 1;
-    if (isMobile) finalTier = Math.min(finalTier, 2);
-    return finalTier;
-}
-
+// ─── Tier Changes ──────────────────────────────────────────────────────────
 /**
- * Renderer options for a tier — the ascii settings plus the tier's video
- * preload policy, so TIER_CONFIG stays the single source of truth.
- * @param {number} tier
- */
-function rendererOptions(tier) {
-    const cfg = getTierConfig(tier);
-    return { ...cfg.ascii, videoPreload: cfg.videoPreload };
-}
-
-/**
- * Apply a tier everywhere: the <html> class, live renderers, and listeners.
+ * Apply a tier everywhere: the <html> class and listeners.
  * No-ops when the tier is unchanged.
  * @param {number} tier
  */
@@ -447,9 +404,6 @@ function applyTier(tier) {
     hardwareTier = tier;
     document.documentElement.classList.remove('tier-1', 'tier-2', 'tier-3');
     document.documentElement.classList.add(`tier-${tier}`);
-    const opts = rendererOptions(tier);
-    if (heroRenderer) heroRenderer.updateTier(tier, opts);
-    if (videoEditingRenderer) videoEditingRenderer.updateTier(tier, opts);
     window.dispatchEvent(new CustomEvent('tier-change', { detail: { tier } }));
 }
 
@@ -496,22 +450,52 @@ if (cursor && !prefersReducedMotion && !isMobile) {
 }
 
 // ─── Boot ──────────────────────────────────────────────────────────────────
-/** @type {AsciiRenderer | undefined} */
-let heroRenderer;
-/** @type {AsciiRenderer | undefined} */
-let videoEditingRenderer;
+// Background motion follows the visitor's system setting until they use the
+// play/pause button, which is then remembered.
+const MOTION_KEY = 'background-motion';
+const savedMotion = localStorage.getItem(MOTION_KEY);
+let motionOn = savedMotion ? savedMotion === 'on' : !prefersReducedMotion && !saveData;
+/** @type {AsciiBackground[]} */
+const backgrounds = [];
 
-// Initialize the Hero ASCII background for fastest LCP
-function initHero() {
-    if (prefersReducedMotion) return;
-    heroRenderer = new AsciiRenderer('bg-video-source', 'ascii-video', 'home', hardwareTier, rendererOptions(hardwareTier));
+/**
+ * @param {string} videoId
+ * @param {string} canvasId
+ * @param {string} sectionId
+ * @param {number} playbackRate
+ */
+function addBackground(videoId, canvasId, sectionId, playbackRate) {
+    const video = /** @type {HTMLVideoElement | null} */ (document.getElementById(videoId));
+    const canvas = /** @type {HTMLCanvasElement | null} */ (document.getElementById(canvasId));
+    const section = document.getElementById(sectionId);
+    if (!video || !canvas || !section) return;
+    backgrounds.push(new AsciiBackground({ video, canvas, section }, {
+        playing: motionOn,
+        maxDpr: getTierConfig(hardwareTier).ascii.maxDpr,
+        pointer: !isMobile && !prefersReducedMotion,
+        playbackRate
+    }));
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initHero);
-} else {
-    initHero();
+const motionToggle = /** @type {HTMLButtonElement | null} */ (document.querySelector('.motion-toggle'));
+
+function showMotionState() {
+    if (!motionToggle) return;
+    motionToggle.classList.toggle('is-paused', !motionOn);
+    motionToggle.setAttribute('aria-label', motionOn ? 'Pause background video' : 'Play background video');
 }
+
+if (motionToggle) {
+    showMotionState();
+    motionToggle.addEventListener('click', () => {
+        motionOn = !motionOn;
+        localStorage.setItem(MOTION_KEY, motionOn ? 'on' : 'off');
+        showMotionState();
+        backgrounds.forEach(b => b.setPlaying(motionOn));
+    });
+}
+
+addBackground('bg-video-source', 'ascii-video', 'home', 0.6);
 
 function initRest() {
     const preloader = document.getElementById('preloader');
@@ -520,15 +504,8 @@ function initRest() {
         setTimeout(() => preloader.remove(), 500);
     }
 
-    if (prefersReducedMotion) return;
-
-    requestIdleCallback(async () => {
-        const refined = await detectHardwareTier();
-        applyTier(refined); // no-ops if unchanged; updates the hero renderer
-
-        setTimeout(() => {
-            videoEditingRenderer = new AsciiRenderer('video-editing-source', 'video-editing-ascii', 'videos', hardwareTier, rendererOptions(hardwareTier));
-        }, 500);
+    requestIdleCallback(() => {
+        addBackground('video-editing-source', 'video-editing-ascii', 'videos', 0.8);
     }, { timeout: 1000 });
 
     // Initialize features

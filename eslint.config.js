@@ -12,6 +12,7 @@ export default {
             requestIdleCallback: 'readonly',
             IntersectionObserver: 'readonly',
             ResizeObserver: 'readonly',
+            MutationObserver: 'readonly',
             HTMLCanvasElement: 'readonly',
             HTMLVideoElement: 'readonly',
             CustomEvent: 'readonly',
