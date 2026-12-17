@@ -1,0 +1,31 @@
+.lightbox {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #050709;
+    color: #e9edf2;
+}
+
+.lightbox[open] { display: grid; grid-template-rows: 1fr auto; }
+
+.lightbox img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+}
+
+.lightbox-figure { min-height: 0; padding: 1rem 1rem 0; }
+
+.lightbox-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+}
+
+.lightbox-bar p { margin-right: auto; font-size: 0.9375rem; }
