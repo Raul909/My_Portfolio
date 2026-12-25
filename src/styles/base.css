@@ -19,10 +19,7 @@ img, canvas, video, svg { display: block; }
 button, input, textarea { font: inherit; color: inherit; }
 
 h2 {
-    font-size: clamp(2.25rem, 5vw, 3.75rem);
-    font-weight: 600;
-    line-height: 1.05;
-    letter-spacing: -0.04em;
+    font: 400 clamp(2rem, 4.6vw, 3.75rem)/1.4 'Rock Salt', cursive;
 }
 
 h3 {
