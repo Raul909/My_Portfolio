@@ -46,8 +46,7 @@ precision mediump float;
 const CELL_PASS = `${PRECISION}
 uniform sampler2D uVideo;
 uniform vec2 uRes, uCell, uCover;
-uniform float uLight, uAmount, uExposure, uFocus;
-uniform vec3 uHigh, uLow;
+uniform float uLight, uFocus;
 vec3 around(vec2 uv, vec2 o) {
     return .25 * (texture2D(uVideo, uv + o).rgb + texture2D(uVideo, uv - o).rgb
         + texture2D(uVideo, uv + vec2(o.x, -o.y)).rgb + texture2D(uVideo, uv + vec2(-o.x, o.y)).rgb);
@@ -61,15 +60,11 @@ void main() {
     float light = dot(near, luma);
     float sharp = clamp(light + (light - dot(around(uv, cell * 2.), luma)) * .9, 0., 1.);
     vec3 c = near * (sharp + .02) / (light + .02);
-    vec3 tint = mix(uHigh, uLow, smoothstep(.1, .65, at.y));
-    vec3 onDark = mix(c, tint * sharp * 1.45, uAmount) * uExposure;
-    vec3 onLight = mix(c * .8, tint * tint * (.5 + .4 * sharp), uAmount) * uExposure;
-    float ink = mix(sharp, 1. - sharp * uExposure, uLight);
-    ink = mix(ink * uExposure, ink, uLight);
+    float ink = mix(sharp, 1. - sharp, uLight);
     // The amount of ink carries the brightness, so dark cells can keep their colour.
-    float peak = max(max(onDark.r, onDark.g), max(onDark.b, .001));
-    onDark *= (.25 + .75 * sqrt(min(peak, 1.))) / peak;
-    gl_FragColor = vec4(min(mix(onDark, onLight, uLight), 1.), clamp(ink, 0., 1.));
+    float peak = max(max(c.r, c.g), max(c.b, .001));
+    vec3 onDark = c * (.25 + .75 * sqrt(min(peak, 1.))) / peak;
+    gl_FragColor = vec4(min(mix(onDark, c * .8, uLight), 1.), clamp(ink, 0., 1.));
 }`;
 const GLYPH_PASS = `${PRECISION}
 uniform sampler2D uCells, uGlyphs;
@@ -140,11 +135,8 @@ function buildGlyphs(w, h) {
     return tones.canvas;
 }
 
-/** The video's own colours, untouched. @type {import('../features/sky.js').Sky} */
-const PLAIN = { high: [1, 1, 1], low: [1, 1, 1], amount: 0, exposure: 1 };
-
 /**
- * @typedef {{ resize: (w: number, h: number, cw: number, ch: number, maxCells: number) => void, draw: (source: HTMLVideoElement | HTMLImageElement, sw: number, sh: number, light: boolean, sky?: import('../features/sky.js').Sky, focus?: number) => void }} Painter
+ * @typedef {{ resize: (w: number, h: number, cw: number, ch: number, maxCells: number) => void, draw: (source: HTMLVideoElement | HTMLImageElement, sw: number, sh: number, light: boolean, focus?: number) => void }} Painter
  */
 
 /**
@@ -176,7 +168,7 @@ function createGpuPainter(canvas) {
         for (const name of names) at[name] = gl.getUniformLocation(program, name);
         return { program, at };
     };
-    const cells = build(CELL_PASS, ['uVideo', 'uRes', 'uCell', 'uCover', 'uLight', 'uAmount', 'uExposure', 'uHigh', 'uLow', 'uFocus']);
+    const cells = build(CELL_PASS, ['uVideo', 'uRes', 'uCell', 'uCover', 'uLight', 'uFocus']);
     if (!cells) return null;
     gl.uniform1i(cells.at.uVideo, 0);
     const glyphs = build(GLYPH_PASS, ['uCells', 'uGlyphs', 'uRes', 'uCell', 'uGrid', 'uTones', 'uFill']);
@@ -223,7 +215,7 @@ function createGpuPainter(canvas) {
             }
             gl.uniform2f(glyphs.at.uGrid, cols, rows);
         },
-        draw(source, sw, sh, light, sky = PLAIN, focus = 0.5) {
+        draw(source, sw, sh, light, focus = 0.5) {
             gl.useProgram(cells.program);
             // The cell texture can't be read while it is being written.
             gl.activeTexture(gl.TEXTURE2);
@@ -234,10 +226,6 @@ function createGpuPainter(canvas) {
             gl.uniform2f(cells.at.uCover, Math.min(1, ratio), Math.min(1, 1 / ratio));
             gl.uniform1f(cells.at.uFocus, focus);
             gl.uniform1f(cells.at.uLight, light ? 1 : 0);
-            gl.uniform3fv(cells.at.uHigh, sky.high);
-            gl.uniform3fv(cells.at.uLow, sky.low);
-            gl.uniform1f(cells.at.uAmount, sky.amount);
-            gl.uniform1f(cells.at.uExposure, sky.exposure);
             gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
             gl.viewport(0, 0, cols, rows);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -266,23 +254,6 @@ function createCpuPainter(canvas) {
     let glyphs;
     let cw = 0, ch = 0;
 
-    /** Lay the time of day over the small copy of the picture. @param {import('../features/sky.js').Sky} sky */
-    const tintSmall = (sky) => {
-        const css = (/** @type {number[]} */ rgb) => `rgb(${rgb.map(v => Math.round(v * 255)).join(',')})`;
-        const gradient = smallCtx.createLinearGradient(0, small.height * 0.1, 0, small.height * 0.65);
-        gradient.addColorStop(0, css(sky.high));
-        gradient.addColorStop(1, css(sky.low));
-        smallCtx.globalCompositeOperation = 'color';
-        smallCtx.globalAlpha = sky.amount;
-        smallCtx.fillStyle = gradient;
-        smallCtx.fillRect(0, 0, small.width, small.height);
-        smallCtx.globalCompositeOperation = 'source-over';
-        smallCtx.globalAlpha = 1 - sky.exposure;
-        smallCtx.fillStyle = '#000';
-        smallCtx.fillRect(0, 0, small.width, small.height);
-        smallCtx.globalAlpha = 1;
-    };
-
     return {
         resize(w, h, cellW, cellH, maxCells) {
             const grow = Math.max(1, Math.sqrt((w * h) / (cellW * cellH) / maxCells));
@@ -294,7 +265,7 @@ function createCpuPainter(canvas) {
             small.height = Math.ceil(h / ch);
             glyphs = glyphStrip(cw, ch);
         },
-        draw(source, sw, sh, light, sky = PLAIN, focus = 0.5) {
+        draw(source, sw, sh, light, focus = 0.5) {
             if (!glyphs) return;
             const { width: cols, height: rows } = small;
             const ratio = (canvas.width / canvas.height) / (sw / sh);
@@ -305,13 +276,12 @@ function createCpuPainter(canvas) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             for (let y = 0, i = 0; y < rows; y++) {
                 for (let x = 0; x < cols; x++, i += 4) {
-                    let ink = (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 256 * sky.exposure;
+                    let ink = (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 256;
                     if (light) ink = 1 - ink;
                     const index = Math.min(TONES - 1, Math.floor(ink * TONES));
                     if (index > 0) ctx.drawImage(glyphs, index * cw, 0, cw, ch, x * cw, y * ch, cw, ch);
                 }
             }
-            if (sky.amount > 0) tintSmall(sky);
             // Tint the white characters with the video's colours in one pass.
             ctx.globalCompositeOperation = 'source-in';
             ctx.imageSmoothingEnabled = false;
@@ -377,7 +347,6 @@ export class AsciiBackground {
         this.presented = 0;
         this.lastDraw = 0;
         this.lastVideoTime = -1;
-        this.sky = PLAIN;
         this.poster = new Image();
         this.poster.decoding = 'async';
 
@@ -454,12 +423,6 @@ export class AsciiBackground {
         this.update();
     }
 
-    /** @param {import('../features/sky.js').Sky} sky */
-    setSky(sky) {
-        this.sky = sky;
-        this.redraw();
-    }
-
     resize() {
         const { clientWidth: w, clientHeight: h } = this.canvas;
         if (!this.painter || !w || !h) return;
@@ -476,9 +439,9 @@ export class AsciiBackground {
         const light = document.documentElement.classList.contains('light-theme');
         const { video, poster } = this;
         if (video.readyState >= 2 && video.currentTime > 0) {
-            this.painter.draw(video, video.videoWidth, video.videoHeight, light, this.sky, this.focus);
+            this.painter.draw(video, video.videoWidth, video.videoHeight, light, this.focus);
         } else if (poster.complete && poster.naturalWidth) {
-            this.painter.draw(poster, poster.naturalWidth, poster.naturalHeight, light, this.sky, this.focus);
+            this.painter.draw(poster, poster.naturalWidth, poster.naturalHeight, light, this.focus);
         }
     }
 

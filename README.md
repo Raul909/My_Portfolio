@@ -9,7 +9,6 @@ My portfolio: projects, videos and photographs.
 Plain HTML, CSS and JavaScript, bundled with Vite and hosted on Cloudflare Pages. No framework.
 
 - **ASCII video:** a WebGL shader turns a small looping clip into coloured characters (`src/scripts/renderers/ascii-background.js`). It has three levels of detail, picked from the device, and it steps down by itself when frames are missed. Without WebGL it falls back to a coarser canvas.
-- **The sky:** takes its light from the visitor's own time of day (`src/scripts/features/sky.js`).
 - **Project board:** each picture is a short function that decides which dots are lit. One board follows the list and redraws itself for each project (`src/scripts/features/covers.js`).
 - **Photographs:** a contact sheet, served by Cloudinary at the size each screen needs. The viewer can show any photo as characters, with the same shader as the sky (`src/scripts/features/gallery.js`).
 - **The ending:** a photograph drawn once in the same characters as the sky (`src/scripts/features/ending.js`).
