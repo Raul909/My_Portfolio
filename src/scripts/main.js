@@ -3,7 +3,6 @@ import { initCovers } from './features/covers.js';
 import { initCrowd } from './features/crowd.js';
 import { initGallery } from './features/gallery.js';
 import { initEnding } from './features/ending.js';
-import { skyAt } from './features/sky.js';
 
 /** @type {Navigator & { deviceMemory?: number, connection?: { saveData?: boolean } }} */
 const device = navigator;
@@ -120,9 +119,6 @@ motionToggle.addEventListener('click', () => {
 });
 
 // ─── Content ───────────────────────────────────────────────────────────────
-const now = new Date();
-backgrounds[0].setSky(skyAt(now.getHours() + now.getMinutes() / 60));
-
 const ending = /** @type {HTMLElement | null} */ (document.querySelector('.ending'));
 if (ending) initEnding(ending);
 
