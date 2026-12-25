@@ -162,7 +162,7 @@ export function initGallery(container) {
             image.decoding = 'async';
             image.width = 800;
             image.height = Math.round(800 / ratio);
-            image.sizes = `(max-width: 800px) 60vw, ${row.length < 3 ? 620 : 420}px`;
+            image.sizes = `(max-width: 800px) 60vw, (min-width: 1800px) ${row.length < 3 ? 40 : 28}vw, ${row.length < 3 ? 620 : 420}px`;
             image.srcset = [400, 800, 1200].map(w => `${photoUrl(file, w)} ${w}w`).join(', ');
             image.src = photoUrl(file, 800);
             image.alt = description;

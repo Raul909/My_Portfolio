@@ -1,9 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://rahul-biswas-portfolio.pages.dev/</loc>
-    <lastmod>2026-07-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-25</lastmod>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450020/IMG_20251215_171550148_pxzwqq.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450020/IMG_20251228_174643730_v0gsnd.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450025/IMG_20251210_114226713_ciwwux.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450023/IMG_20251210_114727148_t1egtw.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450023/IMG_20251214_131630537_ipiukx.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450022/IMG_20251214_135910522_ck8dpz.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450025/IMG_20251210_113623989_d1ou6a.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771448410/IMG_20250824_105708145_1_r2mazx.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771448415/20230905_091920_v97py4.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771448413/IMG_20241008_172749_Greatness_vv8mxz.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450025/IMG_20250929_185616270_wv5pgk.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450021/IMG_20251215_171143486_ekvo9g.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771448409/Raul_20250712_133741_lmc_8.4_a7bf9l.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450464/IMG20250121130452_resized_under_5MB_o5iili.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771448413/20230503_143837_wz0e0c.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771448415/IMG_20231013_212310_Greatness-01_srlgyv.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771448414/IMG_20240213_204559_Greatness_nfg6ab.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771448417/IMG_20240101_000125_Greatness-01_lwzgn4.jpg</image:loc></image:image>
+    <image:image><image:loc>https://res.cloudinary.com/dgf8kbruq/image/upload/f_auto,q_auto,w_1200/v1771450020/IMG_20251214_143411272_hiujue.jpg</image:loc></image:image>
   </url>
 </urlset>

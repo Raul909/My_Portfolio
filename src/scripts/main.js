@@ -59,8 +59,15 @@ const motionToggle = /** @type {HTMLElement} */ (document.querySelector('.motion
 const savedMotion = recall('motion');
 let motionOn = savedMotion ? savedMotion === 'on' : !device.connection?.saveData;
 
-const lowEnd = (device.hardwareConcurrency || 4) < 4 || (device.deviceMemory || 8) < 4;
 const isTouch = window.matchMedia('(hover: none)').matches;
+
+// How many characters the backgrounds use. The device decides, the visitor can
+// overrule it, and it drops a level by itself if frames are being missed.
+/** @type {Array<import('./renderers/ascii-background.js').Detail>} */
+const LEVELS = ['low', 'medium', 'high'];
+const cores = device.hardwareConcurrency || 4, memory = device.deviceMemory || 8;
+const suggested = cores < 4 || memory < 4 ? 'low' : cores >= 8 && memory >= 8 ? 'high' : 'medium';
+let detail = LEVELS.find(level => level === recall('detail')) || suggested;
 
 const backgrounds = [...document.querySelectorAll('.ascii')].map(el => {
     const box = /** @type {HTMLElement} */ (el);
@@ -70,10 +77,36 @@ const backgrounds = [...document.querySelectorAll('.ascii')].map(el => {
         section: /** @type {HTMLElement} */ (box.parentElement)
     }, {
         playing: motionOn,
-        maxDpr: lowEnd ? 1 : isTouch ? 1.5 : 2,
-        pointer: !isTouch,
-        playbackRate: Number(box.dataset.rate) || 1
+        detail,
+        touch: isTouch,
+        onSlow: stepDown,
+        playbackRate: Number(box.dataset.rate) || 1,
+        focus: Number(box.dataset.focus) || 0.5
     });
+});
+
+const detailToggle = /** @type {HTMLButtonElement} */ (document.querySelector('.detail'));
+const detailValue = /** @type {HTMLElement} */ (detailToggle.querySelector('.detail-value'));
+
+/** @param {typeof LEVELS[number]} level */
+function setDetail(level) {
+    detail = level;
+    detailValue.textContent = level;
+    backgrounds.forEach(background => background.setDetail(level));
+}
+
+/** Called by a background that can't keep up. Answers whether there was a lower level to go to. */
+function stepDown() {
+    if (detail === 'low') return false;
+    setDetail(LEVELS[LEVELS.indexOf(detail) - 1]);
+    return true;
+}
+
+detailValue.textContent = detail;
+detailToggle.hidden = false;
+detailToggle.addEventListener('click', () => {
+    setDetail(LEVELS[(LEVELS.indexOf(detail) + 1) % LEVELS.length]);
+    remember('detail', detail);
 });
 
 function showMotionState() {
