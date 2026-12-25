@@ -332,7 +332,7 @@ function createCpuPainter(canvas) {
 /**
  * Draw one still picture as characters, filling the canvas.
  * @param {HTMLCanvasElement} canvas
- * @returns {{ canvas: HTMLCanvasElement, draw: (image: HTMLImageElement, w: number, h: number) => void } | null}
+ * @returns {{ canvas: HTMLCanvasElement, draw: (image: HTMLImageElement, w: number, h: number, light?: boolean) => void } | null}
  */
 export function createStillPainter(canvas) {
     let painter = createGpuPainter(canvas);
@@ -346,13 +346,13 @@ export function createStillPainter(canvas) {
     const { resize, draw } = painter;
     return {
         canvas,
-        draw(image, w, h) {
+        draw(image, w, h, light = false) {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const size = cellSize('high', dpr);
             canvas.style.width = `${w}px`;
             canvas.style.height = `${h}px`;
             resize(Math.round(w * dpr), Math.round(h * dpr), Math.round(size * 0.6), size, DETAIL.high.fallback);
-            draw(image, image.naturalWidth, image.naturalHeight, { x: -9999, y: -9999, r: 0 }, false);
+            draw(image, image.naturalWidth, image.naturalHeight, { x: -9999, y: -9999, r: 0 }, light);
         }
     };
 }

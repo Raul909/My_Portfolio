@@ -189,7 +189,6 @@ footer.wrap {
     justify-content: space-between;
     gap: 1rem;
     padding-block: 2rem;
-    border-top: 1px solid var(--line);
     color: var(--muted);
     font-size: 0.9375rem;
 }

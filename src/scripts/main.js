@@ -2,8 +2,8 @@ import { AsciiBackground } from './renderers/ascii-background.js';
 import { initCovers } from './features/covers.js';
 import { initCrowd } from './features/crowd.js';
 import { initGallery } from './features/gallery.js';
-import { markOnHover } from './features/pencil.js';
-import { initSky } from './features/sky.js';
+import { initEnding } from './features/ending.js';
+import { skyAt } from './features/sky.js';
 
 /** @type {Navigator & { deviceMemory?: number, connection?: { saveData?: boolean } }} */
 const device = navigator;
@@ -61,13 +61,13 @@ let motionOn = savedMotion ? savedMotion === 'on' : !device.connection?.saveData
 
 const isTouch = window.matchMedia('(hover: none)').matches;
 
-// How many characters the backgrounds use. The device decides, the visitor can
-// overrule it, and it drops a level by itself if frames are being missed.
+// How many characters the backgrounds use. The device decides, and
+// it drops a level by itself if frames are being missed.
 /** @type {Array<import('./renderers/ascii-background.js').Detail>} */
 const LEVELS = ['low', 'medium', 'high'];
 const cores = device.hardwareConcurrency || 4, memory = device.deviceMemory || 8;
-const suggested = cores < 4 || memory < 4 ? 'low' : cores >= 8 && memory >= 8 ? 'high' : 'medium';
-let detail = LEVELS.find(level => level === recall('detail')) || suggested;
+/** @type {typeof LEVELS[number]} */
+let detail = cores < 4 || memory < 4 ? 'low' : cores >= 8 && memory >= 8 ? 'high' : 'medium';
 
 const backgrounds = [...document.querySelectorAll('.ascii')].map(el => {
     const box = /** @type {HTMLElement} */ (el);
@@ -85,13 +85,9 @@ const backgrounds = [...document.querySelectorAll('.ascii')].map(el => {
     });
 });
 
-const detailToggle = /** @type {HTMLButtonElement} */ (document.querySelector('.detail'));
-const detailValue = /** @type {HTMLElement} */ (detailToggle.querySelector('.detail-value'));
-
 /** @param {typeof LEVELS[number]} level */
 function setDetail(level) {
     detail = level;
-    detailValue.textContent = level;
     backgrounds.forEach(background => background.setDetail(level));
 }
 
@@ -101,13 +97,6 @@ function stepDown() {
     setDetail(LEVELS[LEVELS.indexOf(detail) - 1]);
     return true;
 }
-
-detailValue.textContent = detail;
-detailToggle.hidden = false;
-detailToggle.addEventListener('click', () => {
-    setDetail(LEVELS[(LEVELS.indexOf(detail) + 1) % LEVELS.length]);
-    remember('detail', detail);
-});
 
 function showMotionState() {
     motionToggle.classList.toggle('is-paused', !motionOn);
@@ -131,15 +120,14 @@ motionToggle.addEventListener('click', () => {
 });
 
 // ─── Content ───────────────────────────────────────────────────────────────
-const sky = /** @type {HTMLElement | null} */ (document.querySelector('.sky'));
-if (sky) initSky(sky, light => backgrounds[0].setSky(light));
+const now = new Date();
+backgrounds[0].setSky(skyAt(now.getHours() + now.getMinutes() / 60));
+
+const ending = /** @type {HTMLElement | null} */ (document.querySelector('.ending'));
+if (ending) initEnding(ending);
 
 const crowd = /** @type {HTMLCanvasElement | null} */ (document.querySelector('.crowd'));
 if (crowd) initCrowd(crowd);
-
-document.querySelectorAll('.film').forEach(film => {
-    markOnHover(/** @type {HTMLElement} */ (film), /** @type {HTMLElement} */ (film.querySelector('.film-frame')));
-});
 
 const gallery = document.getElementById('photo-gallery');
 if (gallery) initGallery(gallery);
