@@ -2,8 +2,8 @@ import { AsciiBackground } from './renderers/ascii-background.js';
 import { initCovers } from './features/covers.js';
 import { initCrowd } from './features/crowd.js';
 import { initGallery } from './features/gallery.js';
-import { markOnHover } from './features/pencil.js';
-import { initSky } from './features/sky.js';
+import { initEnding } from './features/ending.js';
+import { skyAt } from './features/sky.js';
 
 /** @type {Navigator & { deviceMemory?: number, connection?: { saveData?: boolean } }} */
 const device = navigator;
@@ -59,8 +59,15 @@ const motionToggle = /** @type {HTMLElement} */ (document.querySelector('.motion
 const savedMotion = recall('motion');
 let motionOn = savedMotion ? savedMotion === 'on' : !device.connection?.saveData;
 
-const lowEnd = (device.hardwareConcurrency || 4) < 4 || (device.deviceMemory || 8) < 4;
 const isTouch = window.matchMedia('(hover: none)').matches;
+
+// How many characters the backgrounds use. The device decides, and
+// it drops a level by itself if frames are being missed.
+/** @type {Array<import('./renderers/ascii-background.js').Detail>} */
+const LEVELS = ['low', 'medium', 'high'];
+const cores = device.hardwareConcurrency || 4, memory = device.deviceMemory || 8;
+/** @type {typeof LEVELS[number]} */
+let detail = cores < 4 || memory < 4 ? 'low' : cores >= 8 && memory >= 8 ? 'high' : 'medium';
 
 const backgrounds = [...document.querySelectorAll('.ascii')].map(el => {
     const box = /** @type {HTMLElement} */ (el);
@@ -70,11 +77,26 @@ const backgrounds = [...document.querySelectorAll('.ascii')].map(el => {
         section: /** @type {HTMLElement} */ (box.parentElement)
     }, {
         playing: motionOn,
-        maxDpr: lowEnd ? 1 : isTouch ? 1.5 : 2,
-        pointer: !isTouch,
-        playbackRate: Number(box.dataset.rate) || 1
+        detail,
+        touch: isTouch,
+        onSlow: stepDown,
+        playbackRate: Number(box.dataset.rate) || 1,
+        focus: Number(box.dataset.focus) || 0.5
     });
 });
+
+/** @param {typeof LEVELS[number]} level */
+function setDetail(level) {
+    detail = level;
+    backgrounds.forEach(background => background.setDetail(level));
+}
+
+/** Called by a background that can't keep up. Answers whether there was a lower level to go to. */
+function stepDown() {
+    if (detail === 'low') return false;
+    setDetail(LEVELS[LEVELS.indexOf(detail) - 1]);
+    return true;
+}
 
 function showMotionState() {
     motionToggle.classList.toggle('is-paused', !motionOn);
@@ -98,15 +120,14 @@ motionToggle.addEventListener('click', () => {
 });
 
 // ─── Content ───────────────────────────────────────────────────────────────
-const sky = /** @type {HTMLElement | null} */ (document.querySelector('.sky'));
-if (sky) initSky(sky, light => backgrounds[0].setSky(light));
+const now = new Date();
+backgrounds[0].setSky(skyAt(now.getHours() + now.getMinutes() / 60));
+
+const ending = /** @type {HTMLElement | null} */ (document.querySelector('.ending'));
+if (ending) initEnding(ending);
 
 const crowd = /** @type {HTMLCanvasElement | null} */ (document.querySelector('.crowd'));
 if (crowd) initCrowd(crowd);
-
-document.querySelectorAll('.film').forEach(film => {
-    markOnHover(/** @type {HTMLElement} */ (film), /** @type {HTMLElement} */ (film.querySelector('.film-frame')));
-});
 
 const gallery = document.getElementById('photo-gallery');
 if (gallery) initGallery(gallery);

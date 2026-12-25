@@ -1,5 +1,5 @@
 /**
- * The light in the hero at any time of day. Each stop is an hour, the colour
+ * The light in the hero at the visitor's time of day. Each stop is an hour, the colour
  * high in the sky, the colour near the horizon, how strongly they replace the
  * video's own colours, and how bright the scene is.
  * @typedef {{ high: number[], low: number[], amount: number, exposure: number }} Sky
@@ -32,27 +32,4 @@ export function skyAt(hour) {
         amount: mix(a[3], b[3]),
         exposure: mix(a[4], b[4])
     };
-}
-
-/**
- * Start the sky at the visitor's own time and let them drag it.
- * @param {HTMLElement} control
- * @param {(sky: Sky) => void} apply
- */
-export function initSky(control, apply) {
-    const range = /** @type {HTMLInputElement} */ (control.querySelector('input'));
-    const label = /** @type {HTMLElement} */ (control.querySelector('.sky-time'));
-    const now = new Date();
-    range.value = String(now.getHours() * 60 + now.getMinutes());
-
-    const update = () => {
-        const minutes = Number(range.value);
-        const time = new Date(2024, 0, 1, 0, minutes).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        label.textContent = time;
-        range.setAttribute('aria-valuetext', time);
-        apply(skyAt(minutes / 60));
-    };
-    range.addEventListener('input', update);
-    control.hidden = false;
-    update();
 }

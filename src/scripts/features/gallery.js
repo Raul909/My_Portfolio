@@ -1,5 +1,4 @@
 import { createStillPainter } from '../renderers/ascii-background.js';
-import { markOnHover } from './pencil.js';
 
 const CLOUD = 'https://res.cloudinary.com/dgf8kbruq/image/upload/';
 
@@ -42,7 +41,7 @@ const ROWS = [
 ];
 
 /** @param {string} file @param {number} width */
-const photoUrl = (file, width) => `${CLOUD}f_auto,q_auto,w_${width}/${file}`;
+export const photoUrl = (file, width) => `${CLOUD}f_auto,q_auto,w_${width}/${file}`;
 
 /** @param {string} label @param {string} path */
 function iconButton(label, path) {
@@ -162,7 +161,7 @@ export function initGallery(container) {
             image.decoding = 'async';
             image.width = 800;
             image.height = Math.round(800 / ratio);
-            image.sizes = `(max-width: 800px) 60vw, ${row.length < 3 ? 620 : 420}px`;
+            image.sizes = `(max-width: 800px) 60vw, (min-width: 1800px) ${row.length < 3 ? 40 : 28}vw, ${row.length < 3 ? 620 : 420}px`;
             image.srcset = [400, 800, 1200].map(w => `${photoUrl(file, w)} ${w}w`).join(', ');
             image.src = photoUrl(file, 800);
             image.alt = description;
@@ -172,9 +171,11 @@ export function initGallery(container) {
             const number = document.createElement('span');
             number.className = 'photo-number';
             number.setAttribute('aria-hidden', 'true');
-            number.textContent = String(position + 1);
+            const caption = document.createElement('span');
+            caption.className = 'photo-caption';
+            caption.textContent = description;
+            number.append(String(position + 1), caption);
             button.append(frame, number);
-            markOnHover(button, frame);
             button.addEventListener('click', () => {
                 open = open || createLightbox();
                 open(position);

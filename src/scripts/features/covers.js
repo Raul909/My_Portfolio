@@ -156,26 +156,28 @@ const COVERS = {
 };
 
 /**
+ * Paint the dots that differ from what is already there.
  * @param {HTMLCanvasElement} canvas
+ * @param {string[]} shown the colour of every dot on the canvas, updated here
  * @param {string[]} colors what to fill for each value `sample` returns
  * @param {(x: number, y: number) => number} sample
  */
-function paint(canvas, colors, sample) {
+function paint(canvas, shown, colors, sample) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const cell = canvas.width / COLS;
     const size = Math.max(1, Math.round(cell * 0.74));
     const inset = Math.round((cell - size) / 2);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    /** @type {number[][]} */
-    const buckets = colors.map(() => []);
-    for (let y = 0; y < ROWS; y++) {
-        for (let x = 0; x < COLS; x++) buckets[sample(x, y)].push(x, y);
+    for (let y = 0, i = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++, i++) {
+            const color = colors[sample(x, y)];
+            if (shown[i] === color) continue;
+            shown[i] = color;
+            ctx.clearRect(x * cell, y * cell, cell, cell);
+            ctx.fillStyle = color;
+            ctx.fillRect(x * cell + inset, y * cell + inset, size, size);
+        }
     }
-    buckets.forEach((cells, kind) => {
-        ctx.fillStyle = colors[kind];
-        for (let i = 0; i < cells.length; i += 2) ctx.fillRect(cells[i] * cell + inset, cells[i + 1] * cell + inset, size, size);
-    });
 }
 
 /**
@@ -186,11 +188,13 @@ function paint(canvas, colors, sample) {
  */
 function createDisplay(canvas, first, motionAllowed) {
     let cover = COVERS[first], previous = cover;
-    let time = 0, last = 0, frame = 0, sweep = 1, visible = false;
+    let time = 0, last = 0, frame = 0, sweep = 1, visible = false, near = false;
+    /** @type {string[]} */
+    let shown = [];
 
     const draw = () => {
         const colors = ['rgba(255,255,255,0.055)', '#f4f6f8', cover.color, 'rgba(255,255,255,0.3)', previous.color];
-        paint(canvas, colors, (x, y) => {
+        paint(canvas, shown, colors, (x, y) => {
             // The change runs left to right with a ragged edge that flashes the new colour.
             const edge = sweep * 1.3 - x / COLS - noise(x * 7 + y * 131) * 0.22;
             if (sweep >= 1 || edge > 0.07) return cover.draw(x, y, time);
@@ -200,13 +204,24 @@ function createDisplay(canvas, first, motionAllowed) {
         });
     };
 
-    new ResizeObserver(() => {
+    const fit = () => {
+        if (!near) return;
         const cell = Math.max(4, Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2) / COLS));
         if (canvas.width === cell * COLS) return;
         canvas.width = cell * COLS;
         canvas.height = cell * ROWS;
+        shown = [];
         draw();
-    }).observe(canvas);
+    };
+    new ResizeObserver(fit).observe(canvas);
+    // Drawn for the first time shortly before it scrolls into view.
+    const approach = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        approach.disconnect();
+        near = true;
+        fit();
+    }, { rootMargin: '600px' });
+    approach.observe(canvas);
 
     /** @param {number} now */
     const tick = (now) => {
@@ -262,7 +277,9 @@ export function initCovers(motionAllowed) {
     const projects = [...list.querySelectorAll('.project')].map(el => {
         const canvas = /** @type {HTMLCanvasElement} */ (el.querySelector('canvas'));
         const link = /** @type {HTMLAnchorElement} */ (el.querySelector('.cover'));
-        return { el: /** @type {HTMLElement} */ (el), canvas, name: canvas.dataset.cover || '', href: link.href };
+        const text = /** @type {HTMLElement} */ (el.querySelector('.project-text'));
+        const title = el.querySelector('h3')?.textContent || '';
+        return { el: /** @type {HTMLElement} */ (el), text, title, canvas, name: canvas.dataset.cover || '', href: link.href };
     });
 
     // One cover per project, moving while it is in the middle of the screen.
@@ -273,6 +290,7 @@ export function initCovers(motionAllowed) {
         return display;
     });
 
+    const boardName = /** @type {HTMLElement} */ (board.querySelector('.board-name'));
     const boardCanvas = /** @type {HTMLCanvasElement} */ (board.querySelector('canvas'));
     const boardDisplay = createDisplay(boardCanvas, projects[0].name, motionAllowed);
     new IntersectionObserver(([entry]) => boardDisplay.setVisible(entry.isIntersecting)).observe(boardCanvas);
@@ -281,17 +299,25 @@ export function initCovers(motionAllowed) {
     const activate = (project) => {
         projects.forEach(({ el }) => el.classList.toggle('is-active', el === project.el));
         board.href = project.href;
+        boardName.textContent = project.title;
         boardDisplay.show(project.name);
     };
 
-    // The board travels down beside the list. How far it has gone picks the
-    // project, so the first and the last each get their turn.
+    // Whichever project is level with the middle of the board is the one it shows.
     const follow = () => {
         if (!board.offsetParent) return;
-        const box = list.getBoundingClientRect();
-        const travelled = (board.getBoundingClientRect().top - box.top) / (box.height - board.offsetHeight);
-        const y = box.top + Math.max(0, Math.min(1, travelled)) * box.height;
-        activate(projects.find(({ el }) => el.getBoundingClientRect().bottom > y) || projects[projects.length - 1]);
+        const box = board.getBoundingClientRect();
+        const middle = box.top + box.height / 2;
+        let nearest = projects[0], shortest = Infinity;
+        for (const project of projects) {
+            const { top, bottom } = project.text.getBoundingClientRect();
+            const distance = Math.max(top - middle, middle - bottom, 0);
+            if (distance < shortest) {
+                shortest = distance;
+                nearest = project;
+            }
+        }
+        activate(nearest);
     };
     let waiting = false;
     const onScroll = () => {
