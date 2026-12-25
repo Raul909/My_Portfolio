@@ -73,13 +73,10 @@ void main() {
 }`;
 const GLYPH_PASS = `${PRECISION}
 uniform sampler2D uCells, uGlyphs;
-uniform vec2 uRes, uCell, uGrid, uMouse;
-uniform float uTones, uRadius, uFill;
+uniform vec2 uRes, uCell, uGrid;
+uniform float uTones, uFill;
 void main() {
     vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
-    vec2 away = px - uMouse;
-    float dist = length(away);
-    if (dist < uRadius && dist > 0.) px -= away / dist * (1. - dist / uRadius) * uRadius * .25;
     vec2 cell = floor(px / uCell), inCell = fract(px / uCell);
     vec4 tone = texture2D(uCells, (cell + .5) / uGrid);
     float index = floor(min(tone.a, .999) * uTones);
@@ -147,7 +144,7 @@ function buildGlyphs(w, h) {
 const PLAIN = { high: [1, 1, 1], low: [1, 1, 1], amount: 0, exposure: 1 };
 
 /**
- * @typedef {{ resize: (w: number, h: number, cw: number, ch: number, maxCells: number) => void, draw: (source: HTMLVideoElement | HTMLImageElement, sw: number, sh: number, mouse: { x: number, y: number, r: number }, light: boolean, sky?: import('../features/sky.js').Sky, focus?: number) => void }} Painter
+ * @typedef {{ resize: (w: number, h: number, cw: number, ch: number, maxCells: number) => void, draw: (source: HTMLVideoElement | HTMLImageElement, sw: number, sh: number, light: boolean, sky?: import('../features/sky.js').Sky, focus?: number) => void }} Painter
  */
 
 /**
@@ -182,7 +179,7 @@ function createGpuPainter(canvas) {
     const cells = build(CELL_PASS, ['uVideo', 'uRes', 'uCell', 'uCover', 'uLight', 'uAmount', 'uExposure', 'uHigh', 'uLow', 'uFocus']);
     if (!cells) return null;
     gl.uniform1i(cells.at.uVideo, 0);
-    const glyphs = build(GLYPH_PASS, ['uCells', 'uGlyphs', 'uRes', 'uCell', 'uGrid', 'uMouse', 'uTones', 'uRadius', 'uFill']);
+    const glyphs = build(GLYPH_PASS, ['uCells', 'uGlyphs', 'uRes', 'uCell', 'uGrid', 'uTones', 'uFill']);
     if (!glyphs) return null;
     gl.uniform1i(glyphs.at.uGlyphs, 1);
     gl.uniform1i(glyphs.at.uCells, 2);
@@ -226,7 +223,7 @@ function createGpuPainter(canvas) {
             }
             gl.uniform2f(glyphs.at.uGrid, cols, rows);
         },
-        draw(source, sw, sh, mouse, light, sky = PLAIN, focus = 0.5) {
+        draw(source, sw, sh, light, sky = PLAIN, focus = 0.5) {
             gl.useProgram(cells.program);
             // The cell texture can't be read while it is being written.
             gl.activeTexture(gl.TEXTURE2);
@@ -250,8 +247,6 @@ function createGpuPainter(canvas) {
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.activeTexture(gl.TEXTURE2);
             gl.bindTexture(gl.TEXTURE_2D, textures[2]);
-            gl.uniform2f(glyphs.at.uMouse, mouse.x, mouse.y);
-            gl.uniform1f(glyphs.at.uRadius, mouse.r);
             gl.uniform1f(glyphs.at.uFill, light ? FILL_LIGHT : FILL_DARK);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
@@ -299,7 +294,7 @@ function createCpuPainter(canvas) {
             small.height = Math.ceil(h / ch);
             glyphs = glyphStrip(cw, ch);
         },
-        draw(source, sw, sh, _mouse, light, sky = PLAIN, focus = 0.5) {
+        draw(source, sw, sh, light, sky = PLAIN, focus = 0.5) {
             if (!glyphs) return;
             const { width: cols, height: rows } = small;
             const ratio = (canvas.width / canvas.height) / (sw / sh);
@@ -352,7 +347,7 @@ export function createStillPainter(canvas) {
             canvas.style.width = `${w}px`;
             canvas.style.height = `${h}px`;
             resize(Math.round(w * dpr), Math.round(h * dpr), Math.round(size * 0.6), size, DETAIL.high.fallback);
-            draw(image, image.naturalWidth, image.naturalHeight, { x: -9999, y: -9999, r: 0 }, light);
+            draw(image, image.naturalWidth, image.naturalHeight, light);
         }
     };
 }
@@ -382,8 +377,6 @@ export class AsciiBackground {
         this.presented = 0;
         this.lastDraw = 0;
         this.lastVideoTime = -1;
-        this.scale = 1;
-        this.mouse = { x: -9999, y: -9999, r: 0 };
         this.sky = PLAIN;
         this.poster = new Image();
         this.poster.decoding = 'async';
@@ -406,7 +399,7 @@ export class AsciiBackground {
     }
 
     begin() {
-        const { section, video, touch } = this;
+        const { section, video } = this;
         this.painter = createGpuPainter(this.canvas);
         this.usesGpu = !!this.painter;
         if (!this.painter) this.painter = createCpuPainter(this.replaceCanvas());
@@ -434,14 +427,6 @@ export class AsciiBackground {
             this.resize();
             this.update();
         });
-
-        if (!touch && this.usesGpu) {
-            section.addEventListener('pointermove', (e) => {
-                const box = this.canvas.getBoundingClientRect();
-                this.mouse = { x: (e.clientX - box.left) * this.scale, y: (e.clientY - box.top) * this.scale, r: 140 * this.scale };
-            }, { passive: true });
-            section.addEventListener('pointerleave', () => { this.mouse.r = 0; });
-        }
     }
 
     /** A canvas that has tried WebGL can't be relied on for 2D, so swap in a fresh one. */
@@ -479,7 +464,6 @@ export class AsciiBackground {
         const { clientWidth: w, clientHeight: h } = this.canvas;
         if (!this.painter || !w || !h) return;
         const dpr = Math.min(window.devicePixelRatio || 1, !this.usesGpu ? 1 : DETAIL[this.detail].dpr[this.touch ? 1 : 0], Math.sqrt(MAX_PIXELS / (w * h)));
-        this.scale = dpr;
         // On very large screens the characters grow with everything else.
         const size = cellSize(this.detail, dpr * Math.max(1, w / 1800));
         this.painter.resize(Math.round(w * dpr), Math.round(h * dpr), Math.round(size * 0.6), size, DETAIL[this.detail].fallback);
@@ -492,9 +476,9 @@ export class AsciiBackground {
         const light = document.documentElement.classList.contains('light-theme');
         const { video, poster } = this;
         if (video.readyState >= 2 && video.currentTime > 0) {
-            this.painter.draw(video, video.videoWidth, video.videoHeight, this.mouse, light, this.sky, this.focus);
+            this.painter.draw(video, video.videoWidth, video.videoHeight, light, this.sky, this.focus);
         } else if (poster.complete && poster.naturalWidth) {
-            this.painter.draw(poster, poster.naturalWidth, poster.naturalHeight, this.mouse, light, this.sky, this.focus);
+            this.painter.draw(poster, poster.naturalWidth, poster.naturalHeight, light, this.sky, this.focus);
         }
     }
 
