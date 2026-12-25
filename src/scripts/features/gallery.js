@@ -1,3 +1,6 @@
+import { createStillPainter } from '../renderers/ascii-background.js';
+import { markOnHover } from './pencil.js';
+
 const CLOUD = 'https://res.cloudinary.com/dgf8kbruq/image/upload/';
 
 /**
@@ -62,24 +65,61 @@ function createLightbox() {
     const figure = document.createElement('div');
     figure.className = 'lightbox-figure';
     const image = document.createElement('img');
-    figure.append(image);
+    image.crossOrigin = 'anonymous';
+    const canvas = document.createElement('canvas');
+    canvas.hidden = true;
+    figure.append(image, canvas);
     const bar = document.createElement('div');
     bar.className = 'lightbox-bar';
     const caption = document.createElement('p');
     const previous = iconButton('Previous photo', 'M15 5l-7 7 7 7');
     const next = iconButton('Next photo', 'M9 5l7 7-7 7');
     const close = iconButton('Close', 'M6 6l12 12M18 6L6 18');
-    bar.append(caption, previous, next, close);
+    const count = document.createElement('span');
+    count.className = 'lightbox-count';
+    const asText = document.createElement('button');
+    asText.type = 'button';
+    asText.className = 'lightbox-text';
+    asText.textContent = 'Show as text';
+    bar.append(count, caption, asText, previous, next, close);
     dialog.append(figure, bar);
     document.body.append(dialog);
+
+    // The same characters as the sky at the top of the page.
+    /** @type {ReturnType<typeof createStillPainter> | undefined} */
+    let still;
+    let textMode = false;
+    const drawText = () => {
+        if (!textMode || !dialog.open || !image.complete || !image.naturalWidth) return;
+        if (still === undefined) still = createStillPainter(canvas);
+        if (!still) return;
+        const scale = Math.min(image.clientWidth / image.naturalWidth, image.clientHeight / image.naturalHeight);
+        still.draw(image, Math.floor(image.naturalWidth * scale), Math.floor(image.naturalHeight * scale));
+        still.canvas.hidden = false;
+        figure.classList.add('is-text');
+    };
+    const clearText = () => {
+        if (still) still.canvas.hidden = true;
+        figure.classList.remove('is-text');
+    };
+    asText.addEventListener('click', () => {
+        textMode = !textMode;
+        asText.textContent = textMode ? 'Show as photo' : 'Show as text';
+        if (textMode) drawText();
+        else clearText();
+    });
+    image.addEventListener('load', drawText);
+    window.addEventListener('resize', drawText);
 
     /** @param {number} index */
     const show = (index) => {
         current = (index + photos.length) % photos.length;
         const [file, , description] = photos[current];
+        clearText();
         image.src = photoUrl(file, 1600);
         image.alt = description;
         caption.textContent = description;
+        count.textContent = String(current + 1);
     };
 
     previous.addEventListener('click', () => show(current - 1));
@@ -126,7 +166,15 @@ export function initGallery(container) {
             image.srcset = [400, 800, 1200].map(w => `${photoUrl(file, w)} ${w}w`).join(', ');
             image.src = photoUrl(file, 800);
             image.alt = description;
-            button.append(image);
+            const frame = document.createElement('span');
+            frame.className = 'photo-frame';
+            frame.append(image);
+            const number = document.createElement('span');
+            number.className = 'photo-number';
+            number.setAttribute('aria-hidden', 'true');
+            number.textContent = String(position + 1);
+            button.append(frame, number);
+            markOnHover(button, frame);
             button.addEventListener('click', () => {
                 open = open || createLightbox();
                 open(position);

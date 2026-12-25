@@ -58,10 +58,16 @@
         <div class="wrap hero-text">
           <h1>Rahul Biswas</h1>
           <p>I build backend systems for a living. The rest of the time I make open-source tools, edit videos and take photographs.</p>
-          <button type="button" class="icon-button motion-toggle" aria-label="Pause moving backgrounds">
-            <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
-            <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z" /></svg>
-          </button>
+          <div class="hero-controls">
+            <label class="sky" hidden>
+              <span>Sky at <span class="sky-time"></span></span>
+              <input type="range" min="0" max="1439" step="1" aria-label="Time of day in the sky" />
+            </label>
+            <button type="button" class="icon-button motion-toggle" aria-label="Pause moving backgrounds">
+              <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+              <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z" /></svg>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -71,97 +77,100 @@
           <p>Apps and tools I’ve built, all with public code. The rest is <a href="https://github.com/Raul909?tab=repositories" target="_blank" rel="noopener noreferrer">on GitHub</a>.</p>
         </div>
         <div class="projects">
-          <article class="project project-lead">
-            <a class="cover" href="https://fxsound-linux.pages.dev" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="fxsound"></canvas></a>
-            <div class="project-text">
-              <h3>FXSound for Linux</h3>
-              <p>A system-wide equalizer for the Linux desktop. Ten bands, bass boost, surround, presets you can share as a link, and noise suppression for your microphone. Packaged as a Snap, AppImage, .deb and .rpm.</p>
-              <p class="meta">Rust, with <span data-stars="FXSound_For_Linux">29</span> stars on GitHub</p>
-              <p class="links">
-                <a href="https://fxsound-linux.pages.dev" target="_blank" rel="noopener noreferrer">Website<span class="sr-only"> for FXSound for Linux</span></a>
-                <a href="https://github.com/Raul909/FXSound_For_Linux" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for FXSound for Linux</span></a>
-              </p>
-            </div>
-          </article>
-          <article class="project">
-            <a class="cover" href="https://tayari.pages.dev" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="tayari"></canvas></a>
-            <div class="project-text">
-              <h3>Tayari</h3>
-              <p>Tells you which natural hazards could hit where you live, how much warning you would get, and what to do about it. Works offline, in local languages, on the web and Android.</p>
-              <p class="meta">Python and JavaScript</p>
-              <p class="links">
-                <a href="https://tayari.pages.dev" target="_blank" rel="noopener noreferrer">Open Tayari<span class="sr-only"> for Tayari</span></a>
-                <a href="https://github.com/Raul909/Tayari" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Tayari</span></a>
-              </p>
-            </div>
-          </article>
-          <article class="project">
-            <a class="cover" href="https://github.com/Raul909/Nothing-Air-Share" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="airshare"></canvas></a>
-            <div class="project-text">
-              <h3>Nothing AirShare</h3>
-              <p>AirDrop-style file sharing and clipboard sync between a Mac, an iPhone and a Nothing Phone, over your own Wi-Fi. No cloud, no account, nothing to install on the iPhone.</p>
-              <p class="meta">Python, with an Android companion app</p>
-              <p class="links">
-                <a href="https://github.com/Raul909/Nothing-Air-Share" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Nothing AirShare</span></a>
-              </p>
-            </div>
-          </article>
-          <article class="project">
-            <a class="cover" href="https://github.com/Raul909/my_swarm_coder" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="swarm"></canvas></a>
-            <div class="project-text">
-              <h3>Swarm IDE</h3>
-              <p>Puts Claude Code, Codex, Gemini CLI and OpenCode in one conversation, using your own keys or local models. Switch agents mid-task and the next one knows what happened.</p>
-              <p class="meta">JavaScript, for macOS and Windows</p>
-              <p class="links">
-                <a href="https://github.com/Raul909/my_swarm_coder" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Swarm IDE</span></a>
-              </p>
-            </div>
-          </article>
-          <article class="project">
-            <a class="cover" href="https://tic-tac-toe-space.pages.dev" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="tictactoe"></canvas></a>
-            <div class="project-text">
-              <h3>Tic-Tac-Toe Space</h3>
-              <p>Real-time multiplayer tic-tac-toe in a 3D solar system. Share a room code with a friend, or play against the computer.</p>
-              <p class="meta">Three.js and Socket.IO</p>
-              <p class="links">
-                <a href="https://tic-tac-toe-space.pages.dev" target="_blank" rel="noopener noreferrer">Play it<span class="sr-only"> for Tic-Tac-Toe Space</span></a>
-                <a href="https://github.com/Raul909/Tic-Tac-Toe-Space" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Tic-Tac-Toe Space</span></a>
-              </p>
-            </div>
-          </article>
-          <article class="project project-small">
-            <a class="cover" href="https://github.com/Raul909/AI-ScrumBot" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="scrumbot"></canvas></a>
-            <div class="project-text">
-              <h3>AI ScrumBot</h3>
-              <p>A Scrum Master that lives in Discord. It runs standups, searches past work and updates the DevOps board from slash commands.</p>
-              <p class="meta">Python</p>
-              <p class="links">
-                <a href="https://github.com/Raul909/AI-ScrumBot" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for AI ScrumBot</span></a>
-              </p>
-            </div>
-          </article>
-          <article class="project project-small">
-            <a class="cover" href="https://github.com/Raul909/Enterprise-AI-assistant" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="assistant"></canvas></a>
-            <div class="project-text">
-              <h3>Enterprise AI Assistant</h3>
-              <p>Ask about documents, databases, GitHub and Jira in plain English, with role-based access and audit logs.</p>
-              <p class="meta">FastAPI and React</p>
-              <p class="links">
-                <a href="https://github.com/Raul909/Enterprise-AI-assistant" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Enterprise AI Assistant</span></a>
-              </p>
-            </div>
-          </article>
-          <article class="project project-small">
-            <a class="cover" href="https://github.com/Raul909/AI_Business_Outreach_Agent" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="outreach"></canvas></a>
-            <div class="project-text">
-              <h3>Business Outreach Agent</h3>
-              <p>A workflow that finds local businesses, reviews their websites with AI and writes to them through Gmail.</p>
-              <p class="meta">n8n and Groq</p>
-              <p class="links">
-                <a href="https://github.com/Raul909/AI_Business_Outreach_Agent" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Business Outreach Agent</span></a>
-              </p>
-            </div>
-          </article>
+          <a class="board" href="https://fxsound-linux.pages.dev" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas></canvas></a>
+          <div class="project-list">
+            <article class="project">
+              <a class="cover" href="https://fxsound-linux.pages.dev" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="fxsound"></canvas></a>
+              <div class="project-text">
+                <h3>FXSound for Linux</h3>
+                <p>A system-wide equalizer for the Linux desktop. Ten bands, bass boost, surround, presets you can share as a link, and noise suppression for your microphone. Packaged as a Snap, AppImage, .deb and .rpm.</p>
+                <p class="meta">Rust, with <span data-stars="FXSound_For_Linux">29</span> stars on GitHub</p>
+                <p class="links">
+                  <a href="https://fxsound-linux.pages.dev" target="_blank" rel="noopener noreferrer">Website<span class="sr-only"> for FXSound for Linux</span></a>
+                  <a href="https://github.com/Raul909/FXSound_For_Linux" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for FXSound for Linux</span></a>
+                </p>
+              </div>
+            </article>
+            <article class="project">
+              <a class="cover" href="https://tayari.pages.dev" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="tayari"></canvas></a>
+              <div class="project-text">
+                <h3>Tayari</h3>
+                <p>Tells you which natural hazards could hit where you live, how much warning you would get, and what to do about it. Works offline, in local languages, on the web and Android.</p>
+                <p class="meta">Python and JavaScript</p>
+                <p class="links">
+                  <a href="https://tayari.pages.dev" target="_blank" rel="noopener noreferrer">Open Tayari<span class="sr-only"> for Tayari</span></a>
+                  <a href="https://github.com/Raul909/Tayari" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Tayari</span></a>
+                </p>
+              </div>
+            </article>
+            <article class="project">
+              <a class="cover" href="https://github.com/Raul909/Nothing-Air-Share" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="airshare"></canvas></a>
+              <div class="project-text">
+                <h3>Nothing AirShare</h3>
+                <p>AirDrop-style file sharing and clipboard sync between a Mac, an iPhone and a Nothing Phone, over your own Wi-Fi. No cloud, no account, nothing to install on the iPhone.</p>
+                <p class="meta">Python, with an Android companion app</p>
+                <p class="links">
+                  <a href="https://github.com/Raul909/Nothing-Air-Share" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Nothing AirShare</span></a>
+                </p>
+              </div>
+            </article>
+            <article class="project">
+              <a class="cover" href="https://github.com/Raul909/my_swarm_coder" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="swarm"></canvas></a>
+              <div class="project-text">
+                <h3>Swarm IDE</h3>
+                <p>Puts Claude Code, Codex, Gemini CLI and OpenCode in one conversation, using your own keys or local models. Switch agents mid-task and the next one knows what happened.</p>
+                <p class="meta">JavaScript, for macOS and Windows</p>
+                <p class="links">
+                  <a href="https://github.com/Raul909/my_swarm_coder" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Swarm IDE</span></a>
+                </p>
+              </div>
+            </article>
+            <article class="project">
+              <a class="cover" href="https://tic-tac-toe-space.pages.dev" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="tictactoe"></canvas></a>
+              <div class="project-text">
+                <h3>Tic-Tac-Toe Space</h3>
+                <p>Real-time multiplayer tic-tac-toe in a 3D solar system. Share a room code with a friend, or play against the computer.</p>
+                <p class="meta">Three.js and Socket.IO</p>
+                <p class="links">
+                  <a href="https://tic-tac-toe-space.pages.dev" target="_blank" rel="noopener noreferrer">Play it<span class="sr-only"> for Tic-Tac-Toe Space</span></a>
+                  <a href="https://github.com/Raul909/Tic-Tac-Toe-Space" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Tic-Tac-Toe Space</span></a>
+                </p>
+              </div>
+            </article>
+            <article class="project">
+              <a class="cover" href="https://github.com/Raul909/AI-ScrumBot" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="scrumbot"></canvas></a>
+              <div class="project-text">
+                <h3>AI ScrumBot</h3>
+                <p>A Scrum Master that lives in Discord. It runs standups, searches past work and updates the DevOps board from slash commands.</p>
+                <p class="meta">Python</p>
+                <p class="links">
+                  <a href="https://github.com/Raul909/AI-ScrumBot" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for AI ScrumBot</span></a>
+                </p>
+              </div>
+            </article>
+            <article class="project">
+              <a class="cover" href="https://github.com/Raul909/Enterprise-AI-assistant" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="assistant"></canvas></a>
+              <div class="project-text">
+                <h3>Enterprise AI Assistant</h3>
+                <p>Ask about documents, databases, GitHub and Jira in plain English, with role-based access and audit logs.</p>
+                <p class="meta">FastAPI and React</p>
+                <p class="links">
+                  <a href="https://github.com/Raul909/Enterprise-AI-assistant" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Enterprise AI Assistant</span></a>
+                </p>
+              </div>
+            </article>
+            <article class="project">
+              <a class="cover" href="https://github.com/Raul909/AI_Business_Outreach_Agent" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><canvas data-cover="outreach"></canvas></a>
+              <div class="project-text">
+                <h3>Business Outreach Agent</h3>
+                <p>A workflow that finds local businesses, reviews their websites with AI and writes to them through Gmail.</p>
+                <p class="meta">n8n and Groq</p>
+                <p class="links">
+                  <a href="https://github.com/Raul909/AI_Business_Outreach_Agent" target="_blank" rel="noopener noreferrer">Code<span class="sr-only"> for Business Outreach Agent</span></a>
+                </p>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
 
@@ -171,50 +180,48 @@
         </div>
         <ol class="timeline">
           <li>
-            <span class="when">2025 to now</span>
-            <div>
-              <h3>Backend Developer</h3>
-              <p class="where">Since May 2025</p>
-              <p>Building and maintaining backend services, designing REST APIs, and keeping the databases behind them fast.</p>
+            <p class="when">2025 to now</p>
+            <div class="entries">
+              <div class="entry">
+                <h3>Backend Developer</h3>
+                <p class="where">Since May 2025</p>
+                <p>Building and maintaining backend services, designing REST APIs, and keeping the databases behind them fast.</p>
+              </div>
             </div>
           </li>
           <li>
-            <span class="when">2023</span>
-            <div>
-              <h3>Data Science Intern</h3>
-              <p class="where">Celebal Technologies, May to July</p>
-              <p>Built predictive models for business analytics and automated data pipelines in Python.</p>
+            <p class="when">2023</p>
+            <div class="entries">
+              <div class="entry">
+                <h3>Winner, DATAHACK 1.0</h3>
+                <p class="where">Course5i track</p>
+                <p>First out of around 1,000 participants, which looks like this:</p>
+                <canvas class="crowd" aria-hidden="true"></canvas>
+              </div>
+              <div class="entry">
+                <h3>Data Science Intern</h3>
+                <p class="where">Celebal Technologies, May to July</p>
+                <p>Built predictive models for business analytics and automated data pipelines in Python.</p>
+              </div>
+              <div class="entry">
+                <h3>Flipkart GRiD 5.0</h3>
+                <p class="where">Level 2 qualifier</p>
+                <p>Shortlisted among the top teams nationwide to build a working prototype.</p>
+              </div>
+              <div class="entry">
+                <h3>Amazon ML Summer School</h3>
+                <p class="where">Selected attendee</p>
+              </div>
             </div>
           </li>
           <li>
-            <span class="when">2023</span>
-            <div>
-              <h3>Winner, DATAHACK 1.0</h3>
-              <p class="where">Course5i track</p>
-              <p>First out of more than 10,000.</p>
-            </div>
-          </li>
-          <li>
-            <span class="when">2023</span>
-            <div>
-              <h3>Flipkart GRiD 5.0</h3>
-              <p class="where">Level 2 qualifier</p>
-              <p>Shortlisted among the top teams nationwide to build a working prototype.</p>
-            </div>
-          </li>
-          <li>
-            <span class="when">2023</span>
-            <div>
-              <h3>Amazon ML Summer School</h3>
-              <p class="where">Selected attendee</p>
-            </div>
-          </li>
-          <li>
-            <span class="when">2020 to 2024</span>
-            <div>
-              <h3>B.Tech, Electronics and Telecommunication</h3>
-              <p class="where">IIEST Shibpur</p>
-              <p>Graduated with a CGPA of 8.02.</p>
+            <p class="when">2020 to 2024</p>
+            <div class="entries">
+              <div class="entry">
+                <h3>B.Tech, Electronics and Telecommunication</h3>
+                <p class="where">IIEST Shibpur</p>
+                <p>Graduated with a CGPA of 8.02.</p>
+              </div>
             </div>
           </li>
         </ol>
@@ -264,12 +271,12 @@
         </div>
       </section>
 
-      <section id="photos" class="wrap section">
-        <div class="section-head">
+      <section id="photos" class="section">
+        <div class="wrap section-head">
           <h2>Photographs</h2>
           <p>Taken over the last few years, from Chandanpur to Hyderabad. More on Instagram at <a href="https://www.instagram.com/sirius_shutterup/" target="_blank" rel="noopener noreferrer">@sirius_shutterup</a>.</p>
         </div>
-        <div id="photo-gallery" class="gallery"></div>
+        <div class="sheet"><div id="photo-gallery" class="wrap gallery"></div></div>
       </section>
 
       <section id="contact" class="wrap section contact">

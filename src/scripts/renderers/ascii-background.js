@@ -21,7 +21,8 @@ precision mediump float;
 #endif
 uniform sampler2D uVideo, uGlyphs;
 uniform vec2 uRes, uCell, uCover, uMouse;
-uniform float uCount, uRadius, uLight;
+uniform float uCount, uRadius, uLight, uAmount, uExposure;
+uniform vec3 uHigh, uLow;
 void main() {
     vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
     vec2 away = px - uMouse;
@@ -33,10 +34,14 @@ void main() {
     vec3 c = .25 * (texture2D(uVideo, uv + o).rgb + texture2D(uVideo, uv - o).rgb
         + texture2D(uVideo, uv + vec2(o.x, -o.y)).rgb + texture2D(uVideo, uv + vec2(-o.x, o.y)).rgb);
     float light = dot(c, vec3(.2126, .7152, .0722));
+    vec3 tint = mix(uHigh, uLow, smoothstep(.1, .65, px.y / uRes.y));
+    vec3 onDark = mix(c, tint * light * 1.45, uAmount) * uExposure;
+    vec3 onLight = mix(c * .8, tint * tint * (.5 + .4 * light), uAmount) * uExposure;
+    light *= uExposure;
     float ink = mix(light, 1. - light, uLight);
     float index = floor(clamp(ink, 0., .999) * uCount);
     float a = texture2D(uGlyphs, vec2((index + inCell.x) / uCount, inCell.y)).a;
-    vec3 color = mix(min(c * 1.25 + .04, 1.), c * .8, uLight);
+    vec3 color = mix(min(onDark * 1.25 + .04, 1.), onLight, uLight);
     gl_FragColor = vec4(color * a, a);
 }`;
 
@@ -59,8 +64,11 @@ function buildGlyphs(w, h) {
     return strip;
 }
 
+/** The video's own colours, untouched. @type {import('../features/sky.js').Sky} */
+const PLAIN = { high: [1, 1, 1], low: [1, 1, 1], amount: 0, exposure: 1 };
+
 /**
- * @typedef {{ resize: (w: number, h: number, cw: number, ch: number) => void, draw: (source: HTMLVideoElement | HTMLImageElement, sw: number, sh: number, mouse: { x: number, y: number, r: number }, light: boolean) => void }} Painter
+ * @typedef {{ resize: (w: number, h: number, cw: number, ch: number) => void, draw: (source: HTMLVideoElement | HTMLImageElement, sw: number, sh: number, mouse: { x: number, y: number, r: number }, light: boolean, sky?: import('../features/sky.js').Sky) => void }} Painter
  */
 
 /**
@@ -95,7 +103,8 @@ function createGpuPainter(canvas) {
     const at = (name) => gl.getUniformLocation(program, name);
     const uniforms = {
         res: at('uRes'), cell: at('uCell'), cover: at('uCover'), mouse: at('uMouse'),
-        count: at('uCount'), radius: at('uRadius'), light: at('uLight')
+        count: at('uCount'), radius: at('uRadius'), light: at('uLight'),
+            high: at('uHigh'), low: at('uLow'), amount: at('uAmount'), exposure: at('uExposure')
     };
     gl.uniform1i(at('uVideo'), 0);
     gl.uniform1i(at('uGlyphs'), 1);
@@ -123,7 +132,7 @@ function createGpuPainter(canvas) {
             gl.uniform2f(uniforms.cell, cw, ch);
             gl.uniform1f(uniforms.count, CHARS.length);
         },
-        draw(source, sw, sh, mouse, light) {
+        draw(source, sw, sh, mouse, light, sky = PLAIN) {
             gl.activeTexture(gl.TEXTURE0);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
             const ratio = (canvas.width / canvas.height) / (sw / sh);
@@ -131,6 +140,10 @@ function createGpuPainter(canvas) {
             gl.uniform2f(uniforms.mouse, mouse.x, mouse.y);
             gl.uniform1f(uniforms.radius, mouse.r);
             gl.uniform1f(uniforms.light, light ? 1 : 0);
+            gl.uniform3fv(uniforms.high, sky.high);
+            gl.uniform3fv(uniforms.low, sky.low);
+            gl.uniform1f(uniforms.amount, sky.amount);
+            gl.uniform1f(uniforms.exposure, sky.exposure);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
     };
@@ -149,6 +162,23 @@ function createCpuPainter(canvas) {
     let glyphs;
     let cw = 0, ch = 0;
 
+    /** Lay the time of day over the small copy of the picture. @param {import('../features/sky.js').Sky} sky */
+    const tintSmall = (sky) => {
+        const css = (/** @type {number[]} */ rgb) => `rgb(${rgb.map(v => Math.round(v * 255)).join(',')})`;
+        const gradient = smallCtx.createLinearGradient(0, small.height * 0.1, 0, small.height * 0.65);
+        gradient.addColorStop(0, css(sky.high));
+        gradient.addColorStop(1, css(sky.low));
+        smallCtx.globalCompositeOperation = 'color';
+        smallCtx.globalAlpha = sky.amount;
+        smallCtx.fillStyle = gradient;
+        smallCtx.fillRect(0, 0, small.width, small.height);
+        smallCtx.globalCompositeOperation = 'source-over';
+        smallCtx.globalAlpha = 1 - sky.exposure;
+        smallCtx.fillStyle = '#000';
+        smallCtx.fillRect(0, 0, small.width, small.height);
+        smallCtx.globalAlpha = 1;
+    };
+
     return {
         resize(w, h, cellW, cellH) {
             const grow = Math.max(1, Math.sqrt((w * h) / (cellW * cellH) / FALLBACK_MAX_CELLS));
@@ -160,7 +190,8 @@ function createCpuPainter(canvas) {
             small.height = Math.ceil(h / ch);
             glyphs = buildGlyphs(cw, ch);
         },
-        draw(source, sw, sh, _mouse, light) {
+        draw(source, sw, sh, _mouse, light, sky = PLAIN) {
+            if (!glyphs) return;
             const { width: cols, height: rows } = small;
             const ratio = (canvas.width / canvas.height) / (sw / sh);
             const w = sw * Math.min(1, ratio), h = sh * Math.min(1, 1 / ratio);
@@ -170,16 +201,45 @@ function createCpuPainter(canvas) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             for (let y = 0, i = 0; y < rows; y++) {
                 for (let x = 0; x < cols; x++, i += 4) {
-                    let ink = (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 256;
+                    let ink = (data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722) / 256 * sky.exposure;
                     if (light) ink = 1 - ink;
                     const index = Math.min(CHARS.length - 1, Math.floor(ink * CHARS.length));
                     if (index > 0) ctx.drawImage(glyphs, index * cw, 0, cw, ch, x * cw, y * ch, cw, ch);
                 }
             }
+            if (sky.amount > 0) tintSmall(sky);
             // Tint the white characters with the video's colours in one pass.
             ctx.globalCompositeOperation = 'source-in';
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(small, 0, 0, cols * cw, rows * ch);
+        }
+    };
+}
+
+/**
+ * Draw one still picture as characters, filling the canvas.
+ * @param {HTMLCanvasElement} canvas
+ * @returns {{ canvas: HTMLCanvasElement, draw: (image: HTMLImageElement, w: number, h: number) => void } | null}
+ */
+export function createStillPainter(canvas) {
+    let painter = createGpuPainter(canvas);
+    if (!painter) {
+        const fresh = /** @type {HTMLCanvasElement} */ (canvas.cloneNode(false));
+        canvas.replaceWith(fresh);
+        canvas = fresh;
+        painter = createCpuPainter(canvas);
+    }
+    if (!painter) return null;
+    const { resize, draw } = painter;
+    return {
+        canvas,
+        draw(image, w, h) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const size = 9 * dpr;
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            resize(Math.round(w * dpr), Math.round(h * dpr), Math.round(size * 0.6), Math.round(size));
+            draw(image, image.naturalWidth, image.naturalHeight, { x: -9999, y: -9999, r: 0 }, false);
         }
     };
 }
@@ -205,6 +265,7 @@ export class AsciiBackground {
         this.lastVideoTime = -1;
         this.scale = 1;
         this.mouse = { x: -9999, y: -9999, r: 0 };
+        this.sky = PLAIN;
         this.poster = new Image();
         this.poster.decoding = 'async';
 
@@ -263,6 +324,12 @@ export class AsciiBackground {
         this.update();
     }
 
+    /** @param {import('../features/sky.js').Sky} sky */
+    setSky(sky) {
+        this.sky = sky;
+        this.redraw();
+    }
+
     resize() {
         const { clientWidth: w, clientHeight: h } = this.canvas;
         if (!this.painter || !w || !h) return;
@@ -279,9 +346,9 @@ export class AsciiBackground {
         const light = document.documentElement.classList.contains('light-theme');
         const { video, poster } = this;
         if (video.readyState >= 2 && video.currentTime > 0) {
-            this.painter.draw(video, video.videoWidth, video.videoHeight, this.mouse, light);
+            this.painter.draw(video, video.videoWidth, video.videoHeight, this.mouse, light, this.sky);
         } else if (poster.complete && poster.naturalWidth) {
-            this.painter.draw(poster, poster.naturalWidth, poster.naturalHeight, this.mouse, light);
+            this.painter.draw(poster, poster.naturalWidth, poster.naturalHeight, this.mouse, light, this.sky);
         }
     }
 

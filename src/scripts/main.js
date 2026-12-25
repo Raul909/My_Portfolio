@@ -1,6 +1,9 @@
 import { AsciiBackground } from './renderers/ascii-background.js';
 import { initCovers } from './features/covers.js';
+import { initCrowd } from './features/crowd.js';
 import { initGallery } from './features/gallery.js';
+import { markOnHover } from './features/pencil.js';
+import { initSky } from './features/sky.js';
 
 /** @type {Navigator & { deviceMemory?: number, connection?: { saveData?: boolean } }} */
 const device = navigator;
@@ -78,16 +81,32 @@ function showMotionState() {
     motionToggle.setAttribute('aria-label', motionOn ? 'Pause moving backgrounds' : 'Play moving backgrounds');
 }
 
+// The project board moves without being asked, so it also waits for people who
+// prefer less motion, unless they press play themselves.
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let choseMotion = savedMotion === 'on';
+const wakeCovers = initCovers(() => motionOn && (choseMotion || !calm));
+
 showMotionState();
 motionToggle.addEventListener('click', () => {
     motionOn = !motionOn;
+    choseMotion = motionOn;
     remember('motion', motionOn ? 'on' : 'off');
     showMotionState();
     backgrounds.forEach(background => background.setPlaying(motionOn));
+    wakeCovers();
 });
 
 // ─── Content ───────────────────────────────────────────────────────────────
-initCovers(() => motionOn);
+const sky = /** @type {HTMLElement | null} */ (document.querySelector('.sky'));
+if (sky) initSky(sky, light => backgrounds[0].setSky(light));
+
+const crowd = /** @type {HTMLCanvasElement | null} */ (document.querySelector('.crowd'));
+if (crowd) initCrowd(crowd);
+
+document.querySelectorAll('.film').forEach(film => {
+    markOnHover(/** @type {HTMLElement} */ (film), /** @type {HTMLElement} */ (film.querySelector('.film-frame')));
+});
 
 const gallery = document.getElementById('photo-gallery');
 if (gallery) initGallery(gallery);

@@ -19,7 +19,7 @@
     object-fit: contain;
 }
 
-.lightbox-figure { min-height: 0; padding: 1rem 1rem 0; }
+.lightbox-figure { position: relative; min-height: 0; padding: 1rem 1rem 0; }
 
 .lightbox-bar {
     display: flex;
@@ -29,3 +29,30 @@
 }
 
 .lightbox-bar p { margin-right: auto; font-size: 0.9375rem; }
+.lightbox-count { margin-right: 0.75rem; color: #ffa02e; font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.lightbox-text {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid #3a4553;
+    border-radius: 4px;
+    background: none;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.lightbox-text:hover { border-color: #ffa02e; }
+
+/* The characters sit exactly where the photo was. */
+.lightbox canvas { position: absolute; inset: 1rem 1rem 0; margin: auto; }
+.lightbox canvas[hidden] { display: none; }
+.lightbox .is-text img { visibility: hidden; }
+
+/* The caption gets its own line above the buttons. */
+@media (max-width: 800px) {
+    .lightbox-bar { flex-wrap: wrap; }
+    .lightbox-bar p { flex: 1 0 70%; margin: 0; }
+    .lightbox-text { margin-right: auto; }
+}

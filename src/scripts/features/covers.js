@@ -1,7 +1,8 @@
 /**
  * Dot-matrix covers for the projects. Each one is a small function that says,
  * for a cell and a moment in time, whether the dot is off, lit, coloured or dim.
- * They sit still until the visitor hovers, focuses or (on touch) scrolls to them.
+ * On wide screens one large board shows the project being read and redraws itself,
+ * dot by dot, for the next. On narrow screens every project keeps its own cover.
  */
 
 const COLS = 48;
@@ -154,75 +155,164 @@ const COVERS = {
     }
 };
 
-/** @param {HTMLCanvasElement} canvas @param {{ color: string, draw: Cover }} cover @param {number} t */
-function paint(canvas, cover, t) {
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {string[]} colors what to fill for each value `sample` returns
+ * @param {(x: number, y: number) => number} sample
+ */
+function paint(canvas, colors, sample) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const cell = canvas.width / COLS;
     const size = Math.max(1, Math.round(cell * 0.74));
     const inset = Math.round((cell - size) / 2);
-    const styles = ['rgba(255,255,255,0.055)', '#f4f6f8', cover.color, 'rgba(255,255,255,0.3)'];
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     /** @type {number[][]} */
-    const buckets = [[], [], [], []];
+    const buckets = colors.map(() => []);
     for (let y = 0; y < ROWS; y++) {
-        for (let x = 0; x < COLS; x++) buckets[cover.draw(x, y, t)].push(x, y);
+        for (let x = 0; x < COLS; x++) buckets[sample(x, y)].push(x, y);
     }
     buckets.forEach((cells, kind) => {
-        ctx.fillStyle = styles[kind];
+        ctx.fillStyle = colors[kind];
         for (let i = 0; i < cells.length; i += 2) ctx.fillRect(cells[i] * cell + inset, cells[i + 1] * cell + inset, size, size);
     });
 }
 
-/** @param {() => boolean} motionAllowed */
-export function initCovers(motionAllowed) {
-    const touch = window.matchMedia('(hover: none)').matches;
+/**
+ * A canvas that can show any cover, and sweep from one to another.
+ * @param {HTMLCanvasElement} canvas
+ * @param {string} first
+ * @param {() => boolean} motionAllowed
+ */
+function createDisplay(canvas, first, motionAllowed) {
+    let cover = COVERS[first], previous = cover;
+    let time = 0, last = 0, frame = 0, sweep = 1, visible = false;
 
-    document.querySelectorAll('canvas[data-cover]').forEach(el => {
-        const canvas = /** @type {HTMLCanvasElement} */ (el);
-        const cover = COVERS[canvas.dataset.cover || ''];
-        const card = canvas.closest('.project');
-        if (!cover || !card) return;
-        let time = 0, last = 0, frame = 0;
+    const draw = () => {
+        const colors = ['rgba(255,255,255,0.055)', '#f4f6f8', cover.color, 'rgba(255,255,255,0.3)', previous.color];
+        paint(canvas, colors, (x, y) => {
+            // The change runs left to right with a ragged edge that flashes the new colour.
+            const edge = sweep * 1.3 - x / COLS - noise(x * 7 + y * 131) * 0.22;
+            if (sweep >= 1 || edge > 0.07) return cover.draw(x, y, time);
+            if (edge > 0) return COLOR;
+            const old = previous.draw(x, y, time);
+            return old === COLOR ? 4 : old;
+        });
+    };
 
-        const resize = () => {
-            const cell = Math.max(4, Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2) / COLS));
-            if (canvas.width === cell * COLS) return;
-            canvas.width = cell * COLS;
-            canvas.height = cell * ROWS;
-            paint(canvas, cover, time);
-        };
-        new ResizeObserver(resize).observe(canvas);
+    new ResizeObserver(() => {
+        const cell = Math.max(4, Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2) / COLS));
+        if (canvas.width === cell * COLS) return;
+        canvas.width = cell * COLS;
+        canvas.height = cell * ROWS;
+        draw();
+    }).observe(canvas);
 
-        /** @param {number} now */
-        const tick = (now) => {
-            if (!motionAllowed()) {
-                frame = 0;
-                return;
+    /** @param {number} now */
+    const tick = (now) => {
+        frame = 0;
+        if (!visible) return;
+        if (!motionAllowed()) {
+            if (sweep < 1) {
+                sweep = 1;
+                draw();
             }
-            frame = requestAnimationFrame(tick);
-            if (now - last < 1000 / FPS) return;
-            time += Math.min(0.1, (now - last) / 1000);
-            last = now;
-            paint(canvas, cover, time);
-        };
-        const play = () => {
-            if (frame || !motionAllowed()) return;
-            last = performance.now();
-            frame = requestAnimationFrame(tick);
-        };
-        const stop = () => {
-            cancelAnimationFrame(frame);
-            frame = 0;
-        };
-
-        if (touch) {
-            new IntersectionObserver(([entry]) => (entry.isIntersecting ? play() : stop()), { rootMargin: '-30% 0px -30% 0px' }).observe(canvas);
-        } else {
-            card.addEventListener('pointerenter', play);
-            card.addEventListener('pointerleave', stop);
-            card.addEventListener('focusin', play);
-            card.addEventListener('focusout', stop);
+            return;
         }
+        frame = requestAnimationFrame(tick);
+        if (now - last < 1000 / (sweep < 1 ? 60 : FPS)) return;
+        const step = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        time += step;
+        sweep = Math.min(1, sweep + step / 0.6);
+        draw();
+    };
+    const play = () => {
+        if (frame || !visible || !motionAllowed()) return;
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+    };
+
+    return {
+        play,
+        /** @param {boolean} value */
+        setVisible(value) {
+            visible = value;
+            play();
+        },
+        /** @param {string} name */
+        show(name) {
+            if (COVERS[name] === cover) return;
+            previous = cover;
+            cover = COVERS[name];
+            sweep = visible && motionAllowed() ? 0 : 1;
+            draw();
+            play();
+        }
+    };
+}
+
+/**
+ * @param {() => boolean} motionAllowed
+ * @returns {() => void} call it when the answer from motionAllowed may have changed
+ */
+export function initCovers(motionAllowed) {
+    const board = /** @type {HTMLAnchorElement} */ (document.querySelector('.board'));
+    const list = /** @type {HTMLElement} */ (document.querySelector('.project-list'));
+    const projects = [...list.querySelectorAll('.project')].map(el => {
+        const canvas = /** @type {HTMLCanvasElement} */ (el.querySelector('canvas'));
+        const link = /** @type {HTMLAnchorElement} */ (el.querySelector('.cover'));
+        return { el: /** @type {HTMLElement} */ (el), canvas, name: canvas.dataset.cover || '', href: link.href };
     });
+
+    // One cover per project, moving while it is in the middle of the screen.
+    // These are hidden, and so never intersect, when the board is showing.
+    const displays = projects.map(({ canvas, name }) => {
+        const display = createDisplay(canvas, name, motionAllowed);
+        new IntersectionObserver(([entry]) => display.setVisible(entry.isIntersecting), { rootMargin: '-30% 0px -30% 0px' }).observe(canvas);
+        return display;
+    });
+
+    const boardCanvas = /** @type {HTMLCanvasElement} */ (board.querySelector('canvas'));
+    const boardDisplay = createDisplay(boardCanvas, projects[0].name, motionAllowed);
+    new IntersectionObserver(([entry]) => boardDisplay.setVisible(entry.isIntersecting)).observe(boardCanvas);
+
+    /** @param {typeof projects[number]} project */
+    const activate = (project) => {
+        projects.forEach(({ el }) => el.classList.toggle('is-active', el === project.el));
+        board.href = project.href;
+        boardDisplay.show(project.name);
+    };
+
+    // The board travels down beside the list. How far it has gone picks the
+    // project, so the first and the last each get their turn.
+    const follow = () => {
+        if (!board.offsetParent) return;
+        const box = list.getBoundingClientRect();
+        const travelled = (board.getBoundingClientRect().top - box.top) / (box.height - board.offsetHeight);
+        const y = box.top + Math.max(0, Math.min(1, travelled)) * box.height;
+        activate(projects.find(({ el }) => el.getBoundingClientRect().bottom > y) || projects[projects.length - 1]);
+    };
+    let waiting = false;
+    const onScroll = () => {
+        if (waiting) return;
+        waiting = true;
+        requestAnimationFrame(() => {
+            waiting = false;
+            follow();
+        });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    follow();
+    if (!list.querySelector('.is-active')) activate(projects[0]);
+
+    // Pointing at a project, or tabbing to its links, shows it straight away.
+    // pointermove, because scrolling under a still pointer also fires pointerenter.
+    for (const project of projects) {
+        project.el.addEventListener('pointermove', () => activate(project), { passive: true });
+        project.el.addEventListener('focusin', () => activate(project));
+    }
+
+    return () => [boardDisplay, ...displays].forEach(display => display.play());
 }

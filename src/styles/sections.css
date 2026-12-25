@@ -14,57 +14,63 @@
     text-wrap: pretty;
 }
 
-/* Projects */
+/* Projects: one board beside the list, showing whichever project is being read. */
 .projects {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: clamp(2.5rem, 5vw, 4.5rem) clamp(1.25rem, 2.5vw, 2rem);
+    grid-template-columns: 3fr 2fr;
+    align-items: start;
+    gap: clamp(2rem, 4.5vw, 4rem);
 }
 
-.project { grid-column: span 3; }
-.project-small { grid-column: span 2; }
-
-.cover {
+.cover, .board {
     display: block;
     border-radius: 6px;
     background: #050709;
     overflow: hidden;
 }
 
-.cover canvas {
+.cover { display: none; }
+.board { position: sticky; top: max(5.5rem, 50vh - 15rem); }
+
+.cover canvas, .board canvas {
     width: 100%;
     aspect-ratio: 16 / 9;
 }
 
-.project-text { padding-top: 1.25rem; }
+.project { padding-bottom: clamp(2.75rem, 5vw, 4rem); }
+.project:last-child { padding-bottom: 0; }
+.project h3 { font-size: clamp(1.375rem, 2.1vw, 1.75rem); line-height: 1.2; letter-spacing: -0.025em; }
 .project-text p { max-width: 34rem; margin-top: 0.5rem; text-wrap: pretty; }
 .project-text .meta { margin-top: 0.75rem; }
 .project-text .links { display: flex; gap: 1.5rem; margin-top: 0.75rem; font-weight: 500; }
 
-.project-lead {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    align-items: end;
-    gap: clamp(1.5rem, 3.5vw, 3rem);
+@media (min-width: 801px) {
+    .project { color: var(--muted); }
+    .project.is-active { color: var(--text); }
 }
 
-.project-lead .project-text { padding: 0; }
-.project-lead h3 { font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.15; letter-spacing: -0.03em; }
-
 /* Experience */
-.timeline li {
+.timeline > li {
     display: grid;
-    grid-template-columns: 1fr 3fr;
-    gap: 0.25rem 2rem;
-    padding-block: 1.75rem;
+    grid-template-columns: 1fr 2fr;
+    gap: 1rem 2rem;
+    padding-block: clamp(2rem, 4vw, 3rem);
     border-top: 1px solid var(--line);
 }
 
-.timeline .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.timeline .when {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
+    font: 400 clamp(1.375rem, 2.4vw, 2rem)/1.5 'Rock Salt', cursive;
+}
+
+.entries { display: grid; gap: clamp(2rem, 3.5vw, 2.75rem); }
 .timeline h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); }
-.timeline p { max-width: 38rem; margin-top: 0.5rem; color: var(--muted); }
-.timeline .where { margin-top: 0.125rem; color: var(--text); }
+.entry p { max-width: 38rem; margin-top: 0.5rem; color: var(--muted); }
+.entry .where { margin-top: 0.125rem; color: var(--text); }
+.crowd { --dot: #465364; width: 100%; margin-top: 1.25rem; }
+.light-theme .crowd { --dot: #a3afba; }
 
 /* Videos */
 .section-media { margin-top: clamp(5rem, 11vw, 9rem); }
@@ -101,6 +107,7 @@
     border-radius: 6px;
     background: var(--raise);
     overflow: hidden;
+    position: relative;
 }
 
 .film img {
@@ -112,30 +119,55 @@
 
 .film-title { display: block; margin-top: 0.75rem; font-weight: 600; line-height: 1.35; }
 .film-lead .film-title { font-size: 1.5rem; letter-spacing: -0.02em; }
-.film:hover .film-title { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
 .film-more { align-self: start; padding-top: 0.25rem; font-weight: 500; }
 
-@media (prefers-reduced-motion: no-preference) {
-    .film img { transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
-    .film:hover img { transform: scale(1.025); }
+/* The grease pencil mark on whatever is pointed at. */
+.pencil {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 
-/* Photographs: every row is as wide as the page, every photo keeps its shape. */
-.gallery { display: grid; gap: 0.625rem; }
-.gallery-row { display: flex; gap: 0.625rem; }
+.pencil path {
+    fill: none;
+    stroke: #ffa02e;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Photographs: a contact sheet, black in both themes. Every row is as wide as
+   the page, every photo keeps its shape. */
+.sheet { padding-block: clamp(1.25rem, 3vw, 2.5rem); background: #000; }
+.gallery { display: grid; gap: 0.75rem; }
+.gallery-row { display: flex; gap: 0.75rem; }
 
 .photo {
     flex: var(--ratio) 1 0;
     min-width: 0;
     padding: 0;
     border: 0;
-    border-radius: 3px;
-    background: var(--raise);
-    overflow: hidden;
+    background: none;
+    text-align: left;
     cursor: zoom-in;
 }
 
+.photo:focus-visible { outline-color: #ffa02e; }
+.photo-frame { position: relative; display: block; background: #151a22; overflow: hidden; }
 .photo img { width: 100%; height: auto; aspect-ratio: var(--ratio); object-fit: cover; }
+
+/* Printed along the edge of the film. */
+.photo-number {
+    display: block;
+    padding: 0.25rem 0.125rem 0;
+    color: #ffa02e;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
 
 /* Contact */
 .contact {
@@ -167,10 +199,11 @@ input:focus, textarea:focus { border-color: var(--accent); outline: none; }
 .form-message.error { color: var(--accent); }
 
 @media (max-width: 800px) {
-    .section-head, .contact, .project-lead { grid-template-columns: 1fr; }
-    .project, .project-small { grid-column: 1 / -1; }
-    .project-lead { gap: 1.25rem; }
-    .timeline li { grid-template-columns: 1fr; }
+    .section-head, .contact, .projects { grid-template-columns: minmax(0, 1fr); }
+    .board { display: none; }
+    .cover { display: block; margin-bottom: 1.25rem; }
+    .timeline > li { grid-template-columns: minmax(0, 1fr); }
+    .timeline .when { position: static; }
     .films { grid-template-columns: 1fr 1fr; }
     .film-lead { grid-area: auto / 1 / auto / -1; }
     .gallery-row { flex-wrap: wrap; }
